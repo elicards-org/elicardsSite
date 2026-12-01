@@ -133,3 +133,23 @@ body.accueil footer{margin-top:0}
 body.accueil .hero-grid{align-content:center}
 body.accueil .hero-grid{padding-block:32px}
 @media (max-width:860px){body.accueil .hero-grid > div:first-child{text-align:center}body.accueil .cta{justify-content:center}}
+/* Bouton « Jouer maintenant » (01/12/2026) : ouvre l’app web app.elicards.fr ; QR code pour les ordinateurs */
+.hero .lead{margin:0 0 28px}
+.hero h1 + .lead{margin-top:-4px}
+.jouer{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;min-width:220px;padding:0 28px;border-radius:var(--radius-l);
+  background:var(--blanc);color:var(--bleu-900);font:700 18px/24px var(--font-text);text-decoration:none;
+  box-shadow:0 10px 30px rgb(0 0 0/.35),0 0 0 0 rgb(255 255 255/.5);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.jouer svg{width:20px;height:20px;transition:transform .2s}
+.jouer:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgb(0 0 0/.4),0 0 0 4px rgb(255 255 255/.18)}
+.jouer:hover svg{transform:translateX(3px)}
+.jouer:active{transform:translateY(0)}
+.cta .note{margin:0}
+.qr{display:none;align-items:center;gap:16px;margin-top:32px;padding:12px 16px 12px 12px;max-width:400px;border-radius:var(--radius-l);background:var(--surface);border:1px solid var(--line)}
+.qr img{flex:none;width:96px;height:96px;padding:8px;border-radius:var(--radius-m);background:var(--blanc)}
+.qr p{font-size:14px;line-height:20px;color:var(--bleu-100)}
+.qr strong{color:var(--blanc)}
+@media (min-width:861px) and (hover:hover) and (pointer:fine){.qr{display:flex}}
+@media (max-width:860px){.cta{flex-direction:column}.jouer{width:100%;max-width:340px}body.accueil .hero .lead{margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){.jouer,.jouer svg{transition:none}}
+@media (max-width:560px){body.accueil .stage{max-width:min(300px,42svh)}body.accueil .hero-grid{padding-block:0 32px}.hero h1{margin-bottom:16px}.hero .lead{margin-bottom:24px}}
+@media (max-width:560px) and (max-height:700px){body.accueil .stage{max-width:30svh}.hero h1{font-size:32px}.top{padding-block:12px}.hero .lead{font-size:15px;line-height:22px;margin-bottom:16px}}
