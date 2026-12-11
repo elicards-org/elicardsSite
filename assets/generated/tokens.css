@@ -1,0 +1,127 @@
+/* Généré par scripts/build.mjs depuis cdn.elicards.fr : ne pas modifier à la main */
+:root{
+  /* Palette bleu · blanc · rouge */
+  --bleu-950:#070E36;
+  --bleu-900:#0B1650;
+  --bleu-800:#13227A;
+  --bleu-600:#1F3BB3;
+  --bleu-400:#5B78F0;
+  --bleu-300:#8A9FF7;   /* Figma blue/300 : accent du mode sombre (15/11/2026) */
+  --bleu-100:#E4E9FB;
+  --blanc:#FFFFFF;
+  --blanc-50:#F4F6FB;
+  --argent:#C8CFDD;
+  --rouge-700:#A9142A;
+  --rouge-600:#D7263D;
+  --rouge-400:#FF5468;
+  --vert:#14935A;            /* bonne réponse au quiz */
+  --gris-bleu-300:#A9B3DE;   /* Figma blue-grey/300 : bouton « améliorer » désactivé */
+  --gris-bleu-600:#4F5A86;   /* Figma blue-grey/600 : étiquette du nombre d’exemplaires (collection) */
+  /* Flamme, XP et badges (Figma, 27/11/2026 : yellow/*, orange/*, cyan/*, lavender/*, bronze/*) */
+  --jaune-300:#FFD447; --jaune-200:#FFE56A; --jaune-100:#FFF1AE; --jaune-50:#FFF8D9;
+  --orange-600:#EE6120; --orange-500:#FF8A1F; --orange-400:#FFA31C; --orange-300:#FFC042;
+  --cyan-600:#189CD7; --cyan-400:#45C4FF; --cyan-300:#62B6F1; --cyan-200:#86E3FC;
+  --lavande-600:#4B4D83; --lavande-200:#C9C7E6;
+  --bronze-700:#8C4A21; --bronze-300:#EAB07C;
+
+  /* Rôles (mode clair) */
+  --bg:var(--blanc-50);
+  --surface:var(--blanc);
+  --surface-2:var(--bleu-100);
+  --ink:var(--bleu-900);
+  --muted:#4F5A86;
+  --line:#D5DBF0;
+  --primary:var(--rouge-600);
+  --primary-press:var(--rouge-700);
+  --accent:var(--bleu-600);
+  --on-accent:#fff;              /* texte ou icône sur un aplat --accent (Figma color/text/on-accent) */
+  --text-highlight:var(--bleu-600);   /* chiffre mis en avant (Figma color/text/highlight) */
+  --stage:radial-gradient(120% 90% at 50% 30%, var(--bleu-600) 0%, var(--bleu-900) 62%, var(--bleu-950) 100%);
+  --tabbar:var(--blanc);
+
+  /* Typographies (Figma : font-family/*) — 3 polices seulement :
+     titres en Bricolage Grotesque ExtraBold resserrée, textes en Public Sans, nom de famille des cartes en Spectral */
+  --font-title:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-text:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-card-name:"Spectral",Georgia,serif;
+  --title-tracking:-.02em;   /* titres ≥ 24 px ; -.01em en dessous */
+
+  --black:#000000;           /* utilisé en transparence (ombres, voiles) */
+
+  /* Or — rareté gold, extrêmement rare (Figma : gold/*, color/rarity/gold) */
+  --gold-100:#FFF4C2;
+  --gold-300:#F2D375;
+  --gold-500:#D4A72C;
+  --gold-700:#8F6B12;
+  --rarity-gold:var(--gold-500);
+
+  /* Holographique — traits du dos de carte (Figma : style gradient/holo, arrêts liés à
+     silver/300 · blue/400 · white/50 · red/400 · gold/300). Le fond du dos = --stage (Figma : gradient/card-back) */
+  --holo:linear-gradient(125deg, var(--argent) 0%, var(--bleu-400) 25%, var(--blanc-50) 50%, var(--rouge-400) 72%, var(--gold-300) 86%, var(--argent) 100%);
+  /* Argent → bleu (Figma : style gradient/silver, silver/300 → blue/400) : cadran du TimeBoost (15/11/2026) */
+  --grad-silver:linear-gradient(135deg, var(--argent) 0%, var(--bleu-400) 100%);
+  /* Avatar (Figma : style gradient/avatar = color/avatar/start → end) : bleu soutenu en clair, argent → bleu en sombre */
+  --avatar-debut:var(--bleu-400);
+  --avatar-fin:var(--bleu-800);
+  --grad-avatar:linear-gradient(135deg, var(--avatar-debut) 0%, var(--avatar-fin) 100%);
+  /* Flamme (Figma : color/flame/start · mid · end · off, style gradient/flame) et XP (color/xp/start · end, gradient/xp) */
+  --flamme-debut:var(--jaune-300);
+  --flamme-milieu:var(--orange-500);
+  --flamme-fin:var(--rouge-600);
+  --flamme-eteinte:var(--lavande-200);
+  --grad-flamme:linear-gradient(90deg, var(--flamme-fin) 0%, var(--flamme-milieu) 55%, var(--flamme-debut) 100%);
+  --xp-debut:var(--cyan-400);
+  --xp-fin:var(--bleu-600);
+  --grad-xp:linear-gradient(90deg, var(--xp-debut) 0%, var(--xp-fin) 100%);
+
+  /* Graisses (Figma : font-weight/*) */
+  --font-weight-light:300;
+  --font-weight-regular:400;
+  --font-weight-medium:500;
+  --font-weight-semi-bold:600;
+  --font-weight-bold:700;
+  --font-weight-extra-bold:800;
+
+  /* Formes (Figma : radius/*) — grille de 4 px */
+  --radius-xs:4px;
+  --radius-s:8px;
+  --radius-m:12px;
+  --radius-l:16px;
+  --radius-xl:24px;
+  --radius-pill:999px;
+  --radius-card:16px;        /* cartes 300 × 480 */
+  /* Espacements (Figma : spacing/*) — multiples de 4, plus 2 et 6 pour les cartes */
+  --space-2:2px; --space-4:4px; --space-6:6px; --space-8:8px; --space-12:12px; --space-16:16px;
+  --space-20:20px; --space-24:24px; --space-32:32px; --space-40:40px; --space-48:48px;
+  /* Fond de la fenêtre portrait (Figma : card/cell/bkg-frame-*), en px de la maquette 300 × 480 :
+     arrondi à gauche (rayon), pans coupés au centre et à droite, angle droit à l’extrême droite ;
+     au centre, les sommets des pans coupés sont légèrement arrondis (Figma : radius/s sur la forme) */
+  --bkg-round-far-left:24; --bkg-round-left:12;
+  --bkg-cut-center:15.5; --bkg-cut-right:12; --bkg-cut-round-center:12;
+  --card-w:300px;
+  --card-h:480px;
+  --tabbar-h:70px;   /* hauteur de la barre d’onglets (icône 26 + libellé + repère + marges) */
+  --bas-securite:env(safe-area-inset-bottom,0px);   /* zone du geste d’accueil de l’iPhone */
+  --tabbar-total:calc(var(--tabbar-h) + var(--bas-securite));
+
+  /* Couleurs des cartes par parti (Figma : party/<id>) */
+  --party-arthaud:#8C1616;  --party-melenchon:#D02B2B; --party-branco:#C42628; --party-roussel:#B21F24;   --party-ruffin:#E8463A;
+  --party-tondelier:#22874F;--party-batho:#5B9A2C;     --party-glucksmann:#D63A77;--party-bouamrane:#E56A9E;
+  --party-cazeneuve:#A0489A;--party-durif:#7764AC;--party-riner:#4F72B8;--party-polony:#00A2B0;--party-lalanne:#2A5390;--party-attal:#4A9EDE;--party-villepin:#4086B5;     --party-philippe:#1C84B9;  --party-bertrand:#3769AE;
+  --party-lisnard:#2B4E9B;  --party-asselineau:#3A5884;--party-retailleau:#174C9C;--party-nda:#1C3A6C;
+  --party-philippot:#2B4575;--party-lepen:#13305A;     --party-zemmour:#22304E;
+  /* 03/12/2026 */ --party-kazib:#901718;--party-labib:#941819;--party-markovic:#AB735C;--party-mathieu:#C6576D;--party-becht:#3F9FD3;--party-platret:#1A4384;
+  /* 09/12/2026 */ --party-lassalle:#328FC9;
+
+  /* Ombre douce des éléments cliquables (Figma : shadow/clickable, 14/11/2026) */
+  --shadow-clickable:0 1px 2px rgba(7,14,54,.06),0 4px 12px -2px rgba(7,14,54,.08);
+  /* Ombre vers le haut, pour une barre posée en bas de l’écran (shadow/clickable retournée) */
+  --ombre-barre-bas:0 -1px 2px rgba(7,14,54,.06),0 -4px 12px -2px rgba(7,14,54,.08);
+  /* Ombre de l’icône de l’app : la même pour le badge de la connexion et pour l’icône
+     qui vole pendant l’onboarding, sinon elle apparaît d’un coup à la fin de la séquence */
+  --ombre-app-icone:0 10px 24px -6px rgba(0,0,0,.45);
+
+  color-scheme:light;
+  --shape-center:polygon(4.61% 2.268%,5.309% 1.305%,6.107% 0.589%,6.973% 0.149%,7.873% 0%,92.127% 0%,93.027% 0.149%,93.893% 0.589%,94.691% 1.305%,95.39% 2.268%,98.648% 7.732%,99.222% 8.906%,99.649% 10.244%,99.911% 11.696%,100% 13.207%,100% 86.793%,99.911% 88.304%,99.649% 89.756%,99.222% 91.094%,98.648% 92.268%,95.39% 97.732%,94.691% 98.695%,93.893% 99.411%,93.027% 99.851%,92.127% 100%,7.873% 100%,6.973% 99.851%,6.107% 99.411%,5.309% 98.695%,4.61% 97.732%,1.352% 92.268%,0.778% 91.094%,0.351% 89.756%,0.089% 88.304%,0% 86.793%,0% 13.207%,0.089% 11.696%,0.351% 10.244%,0.778% 8.906%,1.352% 7.732%);
+  --pop-center:polygon(0% -51.613%,100% -51.613%,100% 86.793%,99.911% 88.304%,99.649% 89.756%,99.222% 91.094%,98.648% 92.268%,95.39% 97.732%,94.691% 98.695%,93.893% 99.411%,93.027% 99.851%,92.127% 100%,7.873% 100%,6.973% 99.851%,6.107% 99.411%,5.309% 98.695%,4.61% 97.732%,1.352% 92.268%,0.778% 91.094%,0.351% 89.756%,0.089% 88.304%,0% 86.793%);
+}

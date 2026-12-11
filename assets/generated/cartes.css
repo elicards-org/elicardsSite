@@ -1,0 +1,1038 @@
+/* Généré par scripts/build.mjs depuis cdn.elicards.fr : ne pas modifier à la main */
+/* Icône de rareté (Figma : icon/component/rarity-*) dans un texte : à la taille de la police */
+.fin-ico{display:inline-block;flex:none;width:1em;height:1em;vertical-align:-.125em}
+.badge{display:inline-block;font:var(--font-weight-bold) 14px var(--font-text);padding:6px 16px;border-radius:var(--radius-pill);background:var(--blanc);color:var(--bleu-900)}
+.badge.new{background:var(--rouge-600);color:#fff}
+.badge.fin-o{background:linear-gradient(135deg,var(--gold-100),var(--gold-500));color:var(--bleu-950)}
+/* ───── Carte (Figma : card/component/candidate-card, 300 × 480, ratio 5:8) ─────
+   --u = 1 px de la maquette Figma, quelle que soit la taille d’affichage */
+.card{--c:#333;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;width:min(300px,78vw);aspect-ratio:5/8;container-type:inline-size;perspective:1000px;position:relative;touch-action:pan-y}
+.card .tilt{position:absolute;inset:0;transform:rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.card.live .tilt{transition:transform .08s linear}
+.card .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+.card.back-up .flip{transform:rotateY(180deg)}
+/* La face est découpée par clip-path en plus d’overflow : sur iOS, l’arrondi d’overflow ne s’applique pas aux reflets composés
+   (modes de fusion, animations) des full art et or, qui débordaient en carré dans les coins (09/11/2026). Le clip-path coupant
+   aussi les ombres, l’ombre de la carte est portée par .card::before, derrière la carte. */
+.face{--u:calc(100cqw / 300);position:absolute;inset:0;border-radius:calc(16 * var(--u));overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  -webkit-clip-path:inset(0 round calc(16 * var(--u)));clip-path:inset(0 round calc(16 * var(--u)))}
+/* Miniatures (collection, carrousel, carte volante de l’« Arrivée ») : dessinées à 300 × 480 puis réduites à la case.
+   Android WebView refuse les polices sous 8 px : avec --u ≈ 0,37 px, 8 px Figma = 3 px, gonflés à 8 px, et le texte de la
+   carte se chevauchait. On dessine donc à --u = 1 px (polices de 8 à 30 px), puis on réduit d’un bloc.
+   30/11/2026 : par transform: scale et non plus par zoom — Safari iOS 26 (et 15) réduisait les cadres mais pas les textes
+   en calc() avec zoom : texte à taille réelle dans la Collection (téléphone de la sœur d’Adrien, Chrome iOS 26 ; corrigé
+   par iOS 27). L’échelle vient de la largeur mesurée par js/carte.js (--zoom-js), sur tous les navigateurs. Le dos garde
+   son demi-tour, autour du centre de la carte. */
+.slot.fige .face,.pslide-carte .face,.op-vol .face{--u:1px;inset:auto;top:0;left:0;width:300px;height:480px;
+  transform-origin:0 0;transform:scale(var(--zoom-js,1))}
+.slot.fige .cback,.pslide-carte .cback,.op-vol .cback{transform:scale(var(--zoom-js,1)) translateX(150px) rotateY(180deg) translateX(-150px)}
+/* iOS 15 et plus anciens, sans cqw (js/carte.js mesure chaque carte) : mêmes calculs avec la largeur mesurée */
+html.sans-cq .face{--u:var(--u-js,1px)}
+html.sans-cq .slot.fige .face,html.sans-cq .pslide-carte .face,html.sans-cq .op-vol .face{--u:1px}
+html.sans-cq .card::before{border-radius:calc(16 * var(--u-js,1px));box-shadow:0 calc(8 * var(--u-js,1px)) calc(18 * var(--u-js,1px)) calc(-3 * var(--u-js,1px)) rgba(7,14,54,.55)}
+.card::before{content:"";position:absolute;inset:0;border-radius:calc(16 * 100cqw / 300);pointer-events:none;
+  box-shadow:0 calc(8 * 100cqw / 300) calc(18 * 100cqw / 300) calc(-3 * 100cqw / 300) rgba(7,14,54,.55)}
+.cback{transform:rotateY(180deg);background:var(--bleu-900)}
+/* iOS (WebKit) : backface-visibility ne cache pas les calques composés de la face retournée (flous, fusions, animations des effets),
+   qu’on voyait en miroir pendant le retournement. La face cachée est donc aussi masquée (visibility), avec une bascule
+   au moment où la carte est de profil : 90° sont atteints à 19 % de l’animation de .flip (0,8 s, cubic-bezier(.3,.7,.2,1)), soit 0,15 s */
+.card .front-face,.card .cback{transition:visibility 0s .15s}
+.card.back-up .front-face,.card:not(.back-up) .cback{visibility:hidden}
+/* Préparée à l’avance (ouverture d’un booster) : peinte mais invisible ; la face cachée reste peinte, à opacité quasi nulle,
+   jusqu’à ce que la carte soit de profil au retournement (prepareCard, agora.js) */
+.op-card.chauffe,.op-suite.chauffe{opacity:.002;pointer-events:none}
+.card.back-up.chauffe .front-face{visibility:visible;opacity:.002;transition:none;backface-visibility:visible;-webkit-backface-visibility:visible}/* ↑ backface visible while it waits: a face turned away is culled, so Android WebView never rasterized it and painted it
+   for the first time mid-flip — the card froze edge-on for about a second on a Galaxy M32 (09/12/2026). At 0.2 % the
+   mirrored face cannot be seen. */
+/* Lite effects (html.fx-lite, measured at a booster opening — markLiteIfSlow in agora.js): the revealed card and its measure
+   cards keep the finger tilt and a still foil, but their looping foil and particles stop, and so do the rays' breathing and
+   the rarity tag's sliding gradient. Their glass is plain (no blurred backdrop: one offscreen pass per pane, every frame
+   the finger moves). The full set kept the reveal at 5 to 15 fps on a Galaxy M32. The idle Agora pack stops floating and
+   shining (any loop keeps the phone drawing 60 frames a second), and the torn pack loses its drop shadow, recomputed
+   every frame while its halves move. */
+html.fx-lite .opener .card,html.fx-lite .opener .card *,html.fx-lite .opener .card *::before,html.fx-lite .opener .card *::after{animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.fx-lite .op-rays.on{animation:rayons 1.4s cubic-bezier(.22,1,.36,1) forwards}
+html.fx-lite .op-rar::before{animation:none}
+html.fx-lite .pack-idle,html.fx-lite .pack-idle .shine::before{animation:none}
+html.fx-lite .pack-idle .shine::before{opacity:0}
+html.fx-lite .op-pack{filter:none}
+/* Cartes qu’on incline au doigt (ouverture, amélioration, carte en grand) : pas d’ombre portée — posée derrière la carte,
+   elle restait immobile pendant que la carte bougeait et dessinait un contour (09/11/2026) */
+.opener .card::before,dialog.zoom .card::before{display:none}
+.cback img{width:100%;height:100%;display:block;object-fit:cover}
+.front-face{background:var(--c);color:var(--blanc)}
+.front-face > *{position:absolute}
+/* Dégradé teinté par la couleur du parti (--ink = couleur du parti très assombrie) */
+.face{--ink:color-mix(in srgb,var(--c) 32%,#03040b)}
+/* les reflets (modes de fusion) se mélangent à la carte seulement, pas à la page dessous : même rendu (la face est opaque),
+   mais rien à recalculer quand quelque chose bouge au-dessus ou sous une carte */
+.face{isolation:isolate}
+.op-vol{isolation:isolate}
+.front-face .shade{inset:0;background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--ink) 25%,transparent) 42%,color-mix(in srgb,var(--ink) 78%,transparent) 60%,color-mix(in srgb,var(--ink) 92%,transparent) 100%)}
+.front-face .rfoil{inset:0;display:none;opacity:.42}
+.r-reverse .rfoil{display:block}
+.front-face .frame{inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
+/* Nom : prénom en capitales, nom en Spectral italique */
+.c-name{left:calc(20 * var(--u));top:calc(20 * var(--u));width:calc(260 * var(--u));z-index:1}
+.c-name i{display:block;font:var(--font-weight-medium) calc(10 * var(--u))/calc(12 * var(--u)) var(--font-text);font-style:normal;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 calc(2 * var(--u)) calc(10 * var(--u)) rgba(7,14,54,.5)}
+.c-name b{display:block;font:var(--font-weight-bold) italic calc(30 * var(--u))/1 var(--font-card-name);text-transform:uppercase;letter-spacing:-.02em;white-space:nowrap}
+
+/* Fenêtre du portrait : fond bkg-frame arrondi à gauche, droit à l’extrême droite (--r) */
+.c-pic{left:calc(20 * var(--u));top:calc(46 * var(--u));width:calc(260 * var(--u));height:calc(173 * var(--u));z-index:2}
+/* Forme de la fenêtre selon la famille : --shape (fenêtre) et --pop (même forme, ouverte vers le haut pour la tête) */
+.fam-far-left,.fam-left{--rr:calc(var(--round) * var(--u));--shape:inset(0 round var(--rr));--pop:inset(calc(-80 * var(--u)) 0 0 0 round 0 0 var(--rr) var(--rr))}
+.fam-far-left{--round:var(--bkg-round-far-left)}.fam-left{--round:var(--bkg-round-left)}
+.fam-center,.fam-right{--k:calc(var(--cut) * var(--u));
+  --shape:polygon(var(--k) 0,calc(100% - var(--k)) 0,100% var(--k),100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,var(--k) 100%,0 calc(100% - var(--k)),0 var(--k));
+  --pop:polygon(0 calc(-80 * var(--u)),100% calc(-80 * var(--u)),100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,var(--k) 100%,0 calc(100% - var(--k)))}
+.fam-center{--cut:var(--bkg-cut-center)}.fam-right{--cut:var(--bkg-cut-right)}
+/* Centre : pans coupés aux sommets arrondis, calculés par js/carte.js (polygon() n’arrondit pas) */
+.fam-center{--shape:var(--shape-center);--pop:var(--pop-center)}
+.fam-far-right{--shape:inset(0);--pop:inset(calc(-80 * var(--u)) 0 0 0)}
+.c-pic .bkg{position:absolute;left:0;right:0;bottom:0;height:calc(155 * var(--u));clip-path:var(--shape);background:var(--c)}
+.c-pic .clip{position:absolute;left:0;right:0;bottom:0;height:calc(155 * var(--u));clip-path:var(--pop)}
+/* Portrait 3:2 posé sur toute la fenêtre (Figma : artwork-normal 1200 × 800 dans picture 260 × 173) : la tête dépasse en haut */
+.c-pic .clip img{position:absolute;left:0;bottom:0;width:100%;height:calc(173 * var(--u));object-fit:cover;filter:drop-shadow(0 calc(-2 * var(--u)) calc(12 * var(--u)) rgba(7,14,54,.25))}
+.c-pic .fade{position:absolute;left:0;right:0;bottom:0;height:calc(155 * var(--u));clip-path:var(--shape);background:linear-gradient(180deg,transparent 79%,color-mix(in srgb,var(--ink) 85%,transparent) 93%)}
+.c-pic .role{position:absolute;left:0;right:0;bottom:calc(7 * var(--u));text-align:center;font:var(--font-weight-medium) calc(10 * var(--u))/calc(12 * var(--u)) var(--font-text);text-transform:uppercase;letter-spacing:.04em}
+.c-pic .bkg .foil{position:absolute;inset:0;display:none}
+.r-holo .c-pic .bkg .foil{display:block}
+
+/* Bandeau d’infos : naissance · logo · candidatures */
+.c-data{left:calc(20 * var(--u));top:calc(219 * var(--u));width:calc(260 * var(--u));height:calc(40 * var(--u));display:flex;align-items:center;gap:calc(4 * var(--u));z-index:2}
+.c-data > div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2 * var(--u));text-align:center}
+.c-data .sep{flex:none;width:1px;height:calc(24 * var(--u));background:var(--c)}
+.c-data small{font:var(--font-weight-regular) calc(8 * var(--u))/calc(12 * var(--u)) var(--font-text);letter-spacing:.05em}
+.c-data .born small{opacity:.8}
+.c-data .born{gap:0}
+.c-data .born b{font:var(--font-weight-bold) calc(14 * var(--u))/calc(20 * var(--u)) var(--font-text);margin-top:calc(-2 * var(--u))}
+/* Largeur posée par logoFit (js/carte.js) selon la forme du logo */
+.c-data .logo img{width:calc(64 * var(--u));height:auto;max-height:calc(30 * var(--u));display:block;object-fit:contain}
+/* Candidatures : 2 px entre les points et le texte (Figma : candidacy, spacing/2) */
+.c-data .cand{gap:calc(2 * var(--u))}
+.c-data .dots{display:flex;align-items:center;gap:calc(4 * var(--u))}
+.c-data .dots i{width:calc(4 * var(--u));height:calc(4 * var(--u));border-radius:50%;background:var(--argent)}
+/* Point de la candidature en cours : couleur du parti, comme les séparateurs (Figma : candidacy-dots, current) */
+.c-data .dots i:last-child{width:calc(6 * var(--u));height:calc(6 * var(--u));background:var(--c)}
+
+/* Bas de carte : « Son programme défend » + 3 mesures phares (2 lignes au plus) ; calé en bas, il monte quand un titre passe sur 2 lignes */
+/* Figma : card/cell/card-body — marges 4/20/8, 4 px entre le surtitre et les mesures (spacing/4) */
+.c-body{left:0;right:0;bottom:calc(32 * var(--u));padding:calc(4 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u));display:flex;flex-direction:column;gap:calc(4 * var(--u));z-index:2}
+.c-body .foil{position:absolute;inset:0;display:none;opacity:.35}
+.r-reverse .c-body .foil{display:block}
+/* Surtitre en capitales (card/caption-strong), blanc à 90 %, et ses deux tirets blancs, avec l’ombre shadow/text-on-photo (0 · 2 · 3, noir 35 %) */
+.c-body h4{position:relative;margin:0;display:flex;align-items:center;gap:calc(4 * var(--u));font:var(--font-weight-bold) calc(8 * var(--u))/calc(12 * var(--u)) var(--font-text);letter-spacing:.05em;text-transform:uppercase;
+  color:rgba(255,255,255,.9);text-shadow:0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.35)}
+.c-body h4::before,.c-body h4::after{content:"";width:calc(8 * var(--u));height:1px;background:#fff;box-shadow:0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.35)}
+.c-body ol{position:relative;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(4 * var(--u))}
+/* Mesure phare (Figma : card/cell/key-proposal) : marges 6/8/6/12, 8 px entre numéro et titre, verre glass/card
+   (le Glass de Figma n’a pas d’équivalent CSS : flou d’arrière-plan + reflet clair en haut à gauche) */
+.c-body li{display:flex;align-items:center;gap:calc(8 * var(--u));padding:calc(6 * var(--u)) calc(8 * var(--u)) calc(6 * var(--u)) calc(12 * var(--u));border-radius:calc(8 * var(--u));
+  border:calc(1 * var(--u)) solid rgba(255,255,255,.14);   /* liseré compté dans la hauteur, comme dans Figma : 34 px sur une ligne */
+  background:rgba(255,255,255,.14);box-shadow:inset calc(1 * var(--u)) calc(1 * var(--u)) 0 rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(calc(6 * var(--u))) saturate(1.3);backdrop-filter:blur(calc(6 * var(--u))) saturate(1.3)}
+.c-body li i{flex:none;font:var(--font-weight-extra-bold) italic calc(24 * var(--u))/calc(20 * var(--u)) var(--font-card-name);width:calc(14 * var(--u));text-align:center}
+.c-body li span{font:var(--font-weight-medium) calc(11 * var(--u))/calc(16 * var(--u)) var(--font-text);letter-spacing:.03em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+/* Pied : numéro de carte · zone politique + jauge */
+.c-foot{left:calc(24 * var(--u));right:calc(24 * var(--u));top:calc(448 * var(--u));height:calc(12 * var(--u));display:flex;justify-content:space-between;align-items:center;opacity:.85;z-index:2;
+  font:var(--font-weight-bold) calc(8 * var(--u))/calc(12 * var(--u)) var(--font-text);letter-spacing:.05em}
+.c-foot span{display:flex;align-items:center;gap:calc(4 * var(--u))}
+.c-foot .fin-ico{width:calc(10 * var(--u));height:calc(10 * var(--u))}
+.c-foot .lr{gap:calc(4 * var(--u))}
+.c-foot .flag{display:flex;gap:0;width:calc(12 * var(--u));height:calc(8 * var(--u));border-radius:calc(4 * var(--u));overflow:hidden}
+.c-foot .flag i{flex:1}.c-foot .flag i:nth-child(1){background:var(--bleu-600)}.c-foot .flag i:nth-child(2){background:var(--blanc)}.c-foot .flag i:nth-child(3){background:var(--rouge-600)}
+/* Jauge gauche-droite (Figma : card/cell/position-gauge, 100 px, repère au centre) : losange à x × 10 % */
+.c-foot .gauge{position:relative;width:calc(100 * var(--u));height:1px;background:rgba(255,255,255,.35)}
+.c-foot .gauge::before{content:"";position:absolute;left:50%;top:50%;width:1px;height:calc(5 * var(--u));background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+.c-foot .gauge i{position:absolute;top:50%;width:calc(3.3 * var(--u));height:calc(3.3 * var(--u));background:var(--blanc);transform:translate(-50%,-50%) rotate(45deg)}
+
+
+/* Full art et or : fond et portrait pleine carte (styles/effets.css), pas de fenêtre */
+.r-full .c-pic .bkg,.r-full .c-pic .clip,.r-full .c-pic .fade,.r-gold .c-pic .bkg,.r-gold .c-pic .clip,.r-gold .c-pic .fade{display:none}
+.r-full .shade,.r-gold .shade{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 45%,transparent) 0%,transparent 24%,transparent 42%,color-mix(in srgb,var(--ink) 80%,transparent) 64%,color-mix(in srgb,var(--ink) 95%,transparent) 100%)}
+.r-full .c-pic,.r-gold .c-pic{top:calc(62 * var(--u));height:auto}
+.r-full .c-pic .role,.r-gold .c-pic .role{position:static;text-align:left;text-shadow:0 1px calc(6 * var(--u)) rgba(0,0,0,.45)}
+/* Full art et or : le bandeau est seul dans le bas de carte (plus de mesures phares depuis le 30/11/2026) */
+.c-body .c-data{position:relative;left:auto;top:auto;width:auto;flex:none}
+/* Full art et or sans mesures phares (30/11/2026) : Figma data-box-container, 16 px entre le bandeau et le pied */
+.c-body.sans-mesures{padding-bottom:calc(16 * var(--u))}
+/* Verre sombre (Figma : black/alpha-45, liseré white/alpha-22) : bandeau et 3 mesures ; réglé finement dans styles/effets.css */
+.r-full .c-data,.r-gold .c-data{border-radius:calc(8 * var(--u))}
+.r-full :is(.c-data,.c-body li),.r-gold :is(.c-data,.c-body li){background:rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);-webkit-backdrop-filter:blur(calc(10 * var(--u)));backdrop-filter:blur(calc(10 * var(--u)))}
+.front-face .sheen{inset:0;display:none;z-index:4;pointer-events:none}
+.r-full .sheen,.r-gold .sheen{display:block}
+.r-full .sheen{opacity:.16}
+/* Or : la photo reste naturelle, seuls le cadre, les liserés et les chiffres sont dorés */
+.card.r-gold::before{box-shadow:0 0 0 calc(1.5 * 100cqw / 300) var(--gold-300),0 calc(8 * 100cqw / 300) calc(24 * 100cqw / 300) calc(-2 * 100cqw / 300) rgba(143,107,18,.75)}
+.r-gold .sheen{opacity:.35;mix-blend-mode:soft-light;background:linear-gradient(115deg,transparent 30%,var(--gold-100) 45%,transparent 60%);background-size:250% 100%;background-position:var(--mx) 0}
+.r-gold .c-body li{box-shadow:inset 0 0 0 calc(.9 * var(--u)) rgba(242,211,117,.55)}
+.r-gold .c-body li i{color:var(--gold-300)}
+.r-gold .c-data{box-shadow:inset 0 0 0 1px rgba(242,211,117,.6),0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0,0,0,.25)}
+.r-gold .c-name b,.r-gold .c-data .born b{color:var(--gold-100)}
+
+.foil{pointer-events:none;mix-blend-mode:color-dodge;opacity:.55;
+  background:repeating-linear-gradient(115deg,transparent 0%,hsl(350 100% 70%) 3%,hsl(50 100% 65%) 6%,hsl(140 90% 65%) 9%,hsl(195 100% 65%) 12%,hsl(270 100% 75%) 15%,transparent 18%);
+  background-size:220% 220%;background-position:var(--mx) var(--my);filter:saturate(1.3) contrast(1.15)}
+
+
+/* Rareté (Figma card/component/rarity-tag, 30/11/2026) : Commune · Semi-rare · Rare · Ultra rare · Hyper rare */
+.op-rar{display:inline-flex;align-items:center;gap:6px;padding:8px 16px 8px 12px;border-radius:var(--radius-pill);font:var(--font-weight-bold) 14px/20px var(--font-text);color:#fff;white-space:nowrap}
+.op-rar .fin-ico{width:14px;height:14px}
+.op-rar[data-fin="n"]{background:var(--gris-bleu-600)}
+.op-rar[data-fin="h"]{background:var(--cyan-600)}   /* holo = Semi-rare, reverse holo = Rare (03/12/2026) */
+/* Rare · Ultra rare · Hyper rare : dégradés larges (Figma gradient/rarity-holo · full-art · gold), texte blanc, et le dégradé
+   glisse doucement en boucle (30/11/2026).
+   Le dégradé est un calque 3 fois plus large que l’étiquette, derrière le texte, déplacé par transform (même trajet que
+   l’ancien background-position 0 → 100 %, qui redessinait l’étiquette à chaque image pendant toute la révélation) */
+.op-rar[data-fin="r"],.op-rar[data-fin="f"],.op-rar[data-fin="o"]{position:relative;overflow:hidden;isolation:isolate;text-shadow:0 1px 2px rgba(7,14,54,.35)}
+.op-rar:is([data-fin="r"],[data-fin="f"],[data-fin="o"])::before{content:"";position:absolute;top:0;bottom:0;left:0;width:300%;z-index:-1;pointer-events:none;
+  animation:rar-glisse 4s ease-in-out infinite alternate}
+.op-rar[data-fin="r"]::before{background-image:linear-gradient(90deg,var(--bleu-800),var(--bleu-400) 30%,var(--rouge-400) 55%,var(--gold-500) 80%,var(--bleu-600))}
+.op-rar[data-fin="f"]::before{background-image:linear-gradient(90deg,var(--rouge-600),var(--orange-600) 45%,var(--orange-400) 70%,var(--rouge-600))}
+.op-rar[data-fin="o"]::before{background-image:linear-gradient(90deg,var(--gold-700),var(--gold-500) 35%,var(--gold-300) 55%,var(--gold-500) 75%,var(--gold-700))}
+@keyframes rar-glisse{from{transform:translateX(0)}to{transform:translateX(-66.667%)}}
+@media (prefers-reduced-motion:reduce){.op-rar::before{animation:none!important}}
+
+.st-ico{flex:none;display:inline-block;width:14px;height:14px;-webkit-mask:center/100% no-repeat;mask:center/100% no-repeat}
+.st-ico{background:var(--vert);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M9.99996 1.66675C14.6023 1.66675 18.3333 5.39771 18.3333 10.0001C18.3333 14.6025 14.6023 18.3334 9.99996 18.3334C5.39759 18.3334 1.66663 14.6025 1.66663 10.0001C1.66663 5.39771 5.39759 1.66675 9.99996 1.66675ZM14.7338 6.0564C14.3967 5.74361 13.8694 5.76267 13.5563 6.09953L8.68323 11.3461L6.37528 9.36776C6.02587 9.06854 5.50041 9.10881 5.20097 9.45809C4.90159 9.80743 4.94216 10.3329 5.2913 10.6324L8.20797 13.1324C8.54751 13.4232 9.05596 13.3947 9.36031 13.0673L14.777 7.23397C15.0899 6.89688 15.0706 6.3696 14.7338 6.0564Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M9.99996 1.66675C14.6023 1.66675 18.3333 5.39771 18.3333 10.0001C18.3333 14.6025 14.6023 18.3334 9.99996 18.3334C5.39759 18.3334 1.66663 14.6025 1.66663 10.0001C1.66663 5.39771 5.39759 1.66675 9.99996 1.66675ZM14.7338 6.0564C14.3967 5.74361 13.8694 5.76267 13.5563 6.09953L8.68323 11.3461L6.37528 9.36776C6.02587 9.06854 5.50041 9.10881 5.20097 9.45809C4.90159 9.80743 4.94216 10.3329 5.2913 10.6324L8.20797 13.1324C8.54751 13.4232 9.05596 13.3947 9.36031 13.0673L14.777 7.23397C15.0899 6.89688 15.0706 6.3696 14.7338 6.0564Z'/%3E%3C/svg%3E")}
+.st-ico[data-v=pending]{background:var(--accent);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M9.99996 1.66675C14.6023 1.66675 18.3333 5.39771 18.3333 10.0001C18.3333 14.6025 14.6023 18.3334 9.99996 18.3334C5.39759 18.3334 1.66663 14.6025 1.66663 10.0001C1.66663 5.39771 5.39759 1.66675 9.99996 1.66675ZM9.99996 5.00008C9.53972 5.00008 9.16663 5.37318 9.16663 5.83342V10.0001C9.16663 10.2211 9.25449 10.433 9.41077 10.5893L11.0774 12.2559L11.1409 12.3129C11.4682 12.5799 11.9507 12.561 12.2558 12.2559C12.5609 11.9508 12.5797 11.4683 12.3128 11.141L12.2558 11.0776L10.8333 9.65503V5.83342C10.8333 5.37318 10.4602 5.00008 9.99996 5.00008Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M9.99996 1.66675C14.6023 1.66675 18.3333 5.39771 18.3333 10.0001C18.3333 14.6025 14.6023 18.3334 9.99996 18.3334C5.39759 18.3334 1.66663 14.6025 1.66663 10.0001C1.66663 5.39771 5.39759 1.66675 9.99996 1.66675ZM9.99996 5.00008C9.53972 5.00008 9.16663 5.37318 9.16663 5.83342V10.0001C9.16663 10.2211 9.25449 10.433 9.41077 10.5893L11.0774 12.2559L11.1409 12.3129C11.4682 12.5799 11.9507 12.561 12.2558 12.2559C12.5609 11.9508 12.5797 11.4683 12.3128 11.141L12.2558 11.0776L10.8333 9.65503V5.83342C10.8333 5.37318 10.4602 5.00008 9.99996 5.00008Z'/%3E%3C/svg%3E")}
+.st-ico[data-v=abandoned]{background:var(--primary);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10.0001 1.66675C14.6001 1.66675 18.3334 5.40008 18.3334 10.0001C18.3333 14.6 14.6 18.3334 10.0001 18.3334C5.40015 18.3334 1.66686 14.6 1.66675 10.0001C1.66675 5.40008 5.40008 1.66675 10.0001 1.66675ZM13.4669 6.53817C13.1724 6.24372 12.6497 6.24372 12.3552 6.53817L10.0001 8.89331L7.64412 6.53817C7.34966 6.24384 6.83324 6.24376 6.53328 6.53817C6.22787 6.84369 6.22788 7.34347 6.53328 7.64901L8.88924 10.005L6.53898 12.3544C6.23343 12.66 6.23343 13.1605 6.53898 13.4661C6.68896 13.616 6.88377 13.6988 7.09481 13.6988C7.30568 13.6932 7.49993 13.6158 7.64982 13.4661L10.0001 11.1158L12.3503 13.4661C12.5002 13.6158 12.6945 13.6988 12.9054 13.6988C13.1164 13.6933 13.3112 13.616 13.4612 13.4661C13.7667 13.1605 13.7667 12.66 13.4612 12.3544L11.1109 10.005L13.4669 7.64901C13.7722 7.34348 13.7722 6.84368 13.4669 6.53817Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill-rule='evenodd' d='M10.0001 1.66675C14.6001 1.66675 18.3334 5.40008 18.3334 10.0001C18.3333 14.6 14.6 18.3334 10.0001 18.3334C5.40015 18.3334 1.66686 14.6 1.66675 10.0001C1.66675 5.40008 5.40008 1.66675 10.0001 1.66675ZM13.4669 6.53817C13.1724 6.24372 12.6497 6.24372 12.3552 6.53817L10.0001 8.89331L7.64412 6.53817C7.34966 6.24384 6.83324 6.24376 6.53328 6.53817C6.22787 6.84369 6.22788 7.34347 6.53328 7.64901L8.88924 10.005L6.53898 12.3544C6.23343 12.66 6.23343 13.1605 6.53898 13.4661C6.68896 13.616 6.88377 13.6988 7.09481 13.6988C7.30568 13.6932 7.49993 13.6158 7.64982 13.4661L10.0001 11.1158L12.3503 13.4661C12.5002 13.6158 12.6945 13.6988 12.9054 13.6988C13.1164 13.6933 13.3112 13.616 13.4612 13.4661C13.7667 13.1605 13.7667 12.66 13.4612 12.3544L11.1109 10.005L13.4669 7.64901C13.7722 7.34348 13.7722 6.84368 13.4669 6.53817Z'/%3E%3C/svg%3E")}
+.icon-align{flex:none;display:inline-flex;padding-bottom:1px}
+/* ─────────────────────────────────────────────────────────────
+   EFFETS DES CARTES — finitions normale, holo, reverse holo, full art et or
+   Chargé après styles/app.css, par l’app et par le labo d’effets.
+   Toutes les règles sont préfixées par .fx (classe sur <html>).
+   Chaque carte reçoit ses réglages (js/carte.js, data/reglages-cartes.js)
+   en variables (--ho-*, --r-*, --f-*, --o-*…) et en attributs (data-bg, data-anim, data-r-tex, data-ho-tex, data-dot…).
+   Inclinaison (posée par setTilt sur .card) : --mx --my (%), --pd (0 au centre → 1 au bord)
+   ───────────────────────────────────────────────────────────── */
+
+/* Variables animables : les reflets reviennent en douceur quand on lâche la carte */
+@property --mx{syntax:"<percentage>";inherits:true;initial-value:50%}
+@property --my{syntax:"<percentage>";inherits:true;initial-value:50%}
+@property --pd{syntax:"<number>";inherits:true;initial-value:0}
+/* Horloge de l’animation douce du holo (et du métal de l’or) : va et vient de 0 à 1 ; la carte, elle, ne bouge qu’au doigt */
+@property --t{syntax:"<number>";inherits:true;initial-value:.5}
+@keyframes fx-t{from{--t:0}to{--t:1}}
+
+:root{
+  --fx-cycle:8s; --idle:.5;
+  --n-depth:1;
+  --ho-opacity:.55; --ho-angle:115deg; --ho-band:18; --ho-gap:.12; --ho-sat:1.3; --ho-follow:1; --ho-anim:.3; --ho-tsc:1; --ho-glare:0; --ho-depth:1;
+  --r-opacity:.6; --r-anim:.3; --r-tsc:1; --r-angle:120deg; --r-band:24; --r-gap:.12; --r-glare:.2; --r-depth:1;
+  --f-foil:.45; --f-tsc:1; --f-angle:120deg; --f-band:20; --f-gap:.12; --f-blend:color-dodge; --f-depth:1; --f-pdepth:1; --f-halo:.55; --f-glare:.18;
+  --o-light:.17; --o-depth:1; --o-pdepth:1; --o-halo:.55; --gold-shine:.85; --gold-angle:125deg; --gold-sparkle:.9; --gold-glare:.1;
+  --bg-op:.6; --tile-op:.55; --tile-blur:10;
+}
+
+/* Calques du full art et de l’or : cachés tant qu’une finition ne les réclame pas */
+.fa-bg,.fa-portrait,.gild,.glints{display:none}
+
+.fx .card{--pd:0;transition:--mx .5s cubic-bezier(.2,.8,.2,1),--my .5s cubic-bezier(.2,.8,.2,1),--pd .5s cubic-bezier(.2,.8,.2,1)}
+.fx .card.live{transition-duration:.08s}
+/* L’horloge tourne sur les seuls calques qui lisent --t, pas sur .card : --t est héritée, et posée sur la carte elle faisait
+   recalculer à chaque image tous ses éléments (textes, portrait, logo, mesures). --t-cycle fige la durée de la carte : le holo du
+   full art (.rfoil) a son propre --fx-cycle, qui ne règle que son balayage de lumière */
+.fx .card:is(.r-holo,.r-reverse,.r-full,.r-gold){--t-cycle:var(--fx-cycle)}
+.fx :is(.r-holo .c-pic .bkg .foil,.r-reverse .rfoil,.r-full .rfoil,.r-gold .gild),
+.fx :is(.r-full,.r-gold) .fa-bg::after{animation:fx-t var(--t-cycle) ease-in-out infinite alternate}
+/* Firefox (05/12/2026) : il recalcule toute la carte à chaque image de cette horloge — miroitement coupé, voir le bloc Firefox d’app.css */
+@supports (-moz-appearance:none){
+  .fx :is(.r-holo .c-pic .bkg .foil,.r-reverse .rfoil,.r-full .rfoil,.r-gold .gild),
+  .fx :is(.r-full,.r-gold) .fa-bg::after{animation:none}
+}
+/* Figé (image partagée, services/partage.js) */
+.fx-still .card,.fx-still .card *,.fx-still .card *::before,.fx-still .card *::after{animation-play-state:paused!important}
+
+/* ───── Parallaxe du portrait (normale et reverse) : il glisse un peu dans sa fenêtre ───── */
+.fx .card:not(.r-holo,.r-reverse,.r-full,.r-gold){--p-depth:var(--n-depth)}
+.fx .card.r-holo{--p-depth:var(--ho-depth)}
+.fx .card.r-reverse{--p-depth:var(--r-depth)}
+.fx .card:not(.r-full,.r-gold) .c-pic .clip img{
+  translate:calc((50% - var(--mx)) * .05 * var(--p-depth)) calc((50% - var(--my)) * .02 * var(--p-depth));
+  scale:calc(1 + .025 * var(--p-depth))}
+
+/* ───── Holo : réglages propres à chaque finition ───── */
+.fx .card.r-holo{--h-gap:var(--ho-gap)}
+.fx .card.r-reverse{--h-angle:var(--r-angle);--h-band:var(--r-band);--h-gap:var(--r-gap);--h-blend:color-dodge;--h-anim:var(--r-anim);--h-amp:100%;--h-hue:160deg}   /* ampleur agrandie le 14/11/2026 : à 40 % on ne voyait rien bouger */
+/* Holo du fond (full art et or) : motif et bandes propres à chaque carte, intensité commune au type de carte */
+.fx .card.r-full{--h-angle:var(--f-angle);--h-band:var(--f-band);--h-gap:var(--f-gap);--h-blend:color-dodge;--h-anim:var(--f-anim);--h-amp:100%;--h-hue:160deg}   /* comme la reverse (30/11/2026) */
+.fx .card.r-gold{--h-angle:var(--o-angle);--h-band:var(--o-band);--h-gap:var(--o-gap);--h-blend:var(--o-blend);--foil:var(--o-foil)}
+
+/* Échelle des patterns du holo : --tu = 1 px Figma × échelle du motif (--tex-sc, réglée carte par carte dans le labo).
+   Depuis le 17/11/2026, holo, reverse et full art prennent le pattern du candidat (--pat-*, plus bas) : les anciennes textures
+   (paillettes, cosmos, métal brossé, marbre…) ne sont plus utilisées */
+.fx .card.r-holo{--tex-sc:var(--ho-tsc,1)}
+.fx .card.r-reverse{--tex-sc:var(--r-tsc,1)}
+.fx .card.r-full{--tex-sc:var(--f-tsc,1)}
+.fx .face{
+  --tu:calc(var(--u) * var(--tex-sc,1));
+  /* Or métallique : sombre → clair → sombre, glisse avec l’inclinaison */
+  --gold-metal:linear-gradient(var(--gold-angle),#6E500C 0%,#B8901F 12%,#F2D375 24%,#FFF8DA 31%,#E6C15E 38%,#9C7716 50%,#D4A72C 62%,#FFF4C2 72%,#E2BC55 80%,#8F6B12 100%);
+  /* Variante claire pour le texte (lisible sur fond sombre) */
+  --gold-text:linear-gradient(var(--gold-angle),#D9B04A 0%,#F2D375 18%,#FFF8DA 30%,#F2D375 42%,#C99A2E 55%,#F2D375 70%,#FFF4C2 82%,#E2BC55 100%);
+}
+
+/* Holo commun : bandes pastel fines, qui glissent avec l’inclinaison (et un peu au repos).
+   --h-sx (17/11/2026, holo et reverse) : le dégradé est étiré en largeur et ses bandes resserrées d’autant — même largeur de
+   bande, mais un même déplacement (doigt ou animation) fait courir les bandes bien plus loin sur l’axe horizontal */
+.fx .card:is(.r-holo,.r-reverse,.r-full){--h-sx:2.2}
+.fx .r-reverse .rfoil,.fx .r-full .rfoil,.fx :is(.r-full,.r-gold) .fa-bg::after{
+  background:repeating-linear-gradient(var(--h-angle),
+    hsl(350 90% 74%) 0,hsl(38 95% 68%) calc(var(--h-band) * .2% / var(--h-sx,1)),hsl(140 75% 66%) calc(var(--h-band) * .4% / var(--h-sx,1)),
+    hsl(190 95% 68%) calc(var(--h-band) * .6% / var(--h-sx,1)),hsl(262 90% 78%) calc(var(--h-band) * .8% / var(--h-sx,1)),hsl(350 90% 74%) calc(var(--h-band) * 1% / var(--h-sx,1)));
+  background-size:calc(200% * var(--h-sx,1)) 200%;background-repeat:no-repeat;
+  /* bornée à 0–100 % : la tuile du dégradé couvre toujours la carte, aucun raccord visible (ruptures avec des bandes larges, 14/11/2026) */
+  /* animation douce : les bandes glissent (--h-amp) et les couleurs tournent un peu (--h-hue), au rythme de --t */
+  background-position:clamp(0%,var(--mx) + (var(--t) - .5) * var(--h-anim) * var(--h-amp,40%),100%) clamp(0%,var(--my) + (var(--t) - .5) * var(--h-anim) * var(--h-amp,40%) / 2,100%);
+  filter:hue-rotate(calc((var(--t) - .5) * var(--h-anim) * var(--h-hue,0deg)))}
+
+/* ───── Holo : la fenêtre du portrait brille (reflet arc-en-ciel à bandes, réglé dans le labo) ───── */
+.fx .r-holo .c-pic .bkg .foil{opacity:var(--ho-opacity);mix-blend-mode:color-dodge;filter:saturate(var(--ho-sat)) contrast(1.15) hue-rotate(calc((var(--t) - .5) * var(--ho-anim) * 160deg));
+  background:repeating-linear-gradient(var(--ho-angle),transparent 0,hsl(350 100% 70%) calc(var(--ho-band) * 1% / 6 / var(--h-sx,1)),hsl(50 100% 65%) calc(var(--ho-band) * 2% / 6 / var(--h-sx,1)),
+    hsl(140 90% 65%) calc(var(--ho-band) * 3% / 6 / var(--h-sx,1)),hsl(195 100% 65%) calc(var(--ho-band) * 4% / 6 / var(--h-sx,1)),hsl(270 100% 75%) calc(var(--ho-band) * 5% / 6 / var(--h-sx,1)),transparent calc(var(--ho-band) * 1% / var(--h-sx,1)));
+  background-size:calc(220% * var(--h-sx,1)) 220%;background-repeat:no-repeat;
+  background-position:clamp(0%,50% + (var(--mx) - 50%) * var(--ho-follow) + (var(--t) - .5) * var(--ho-anim) * 100%,100%) clamp(0%,50% + (var(--my) - 50%) * var(--ho-follow) + (var(--t) - .5) * var(--ho-anim) * 50%,100%)}
+/* Reflet : la même bande large et douce que la reverse */
+.fx .r-holo .sheen{display:block;opacity:var(--ho-glare);mix-blend-mode:overlay;filter:none;
+  background:linear-gradient(calc(var(--ho-angle) - 15deg),transparent 38%,rgb(255 255 255/.85) 50%,transparent 62%) no-repeat;
+  background-size:250% 250%;background-position:var(--mx) var(--my)}
+
+/* ───── Reverse holo : tout brille sauf la fenêtre du portrait ───── */
+.fx .r-reverse .rfoil{opacity:calc(var(--r-opacity) * (.6 + .4 * var(--pd)));mix-blend-mode:var(--h-blend)}
+.fx .r-reverse .c-body .foil{display:none}
+/* ───── Full art : holo du fond = celui de la reverse (30/11/2026) ─────
+   Avant, le holo du fond (.fa-bg::after) se voyait à peine. Il reprend maintenant le holo de la reverse : bandes étirées, zone qui va et
+   vient, balayage de lumière. Il est posé sur le fond, derrière le portrait et le nom (z-index 1), et n’est plus découpé par le pattern :
+   le pattern est un calque à part du fond (.fa-layer, « Opacité du pattern » carte par carte, comme l’or).
+   Labo › Full art : « Holo du fond (comme la reverse) », « Animation du holo », « Durée de l’animation » */
+.fx .r-full .rfoil{display:block;z-index:1;--fx-cycle:var(--f-cycle);mix-blend-mode:color-dodge;opacity:calc(var(--f-pfoil) * (.6 + .4 * var(--pd)))}
+/* Balayage de lumière (17/11/2026 : les bandes qui glissaient seules se voyaient à peine) : une bande claire traverse la carte
+   à chaque cycle (--fx-cycle = « Durée de l’animation »), à travers le pattern du holo ; son intensité = « Animation du holo » */
+.fx .card.r-holo{--h-sweep:var(--ho-anim)}
+.fx .card.r-reverse{--h-sweep:var(--r-anim)}
+.fx .card.r-full{--h-sweep:var(--f-anim)}
+/* La bande fait 3,2 fois la carte et se déplace par transform (compositeur) : même trajet que l’ancien background-position
+   100 % 100 % → 0 0, qui redessinait le dégradé à travers le pattern et le color dodge à chaque image */
+.fx :is(.r-holo .c-pic .bkg .foil,.r-reverse .rfoil,.r-full .rfoil)::after{content:"";position:absolute;top:0;left:0;width:320%;height:320%;pointer-events:none;opacity:var(--h-sweep,0);
+  background:linear-gradient(115deg,transparent 38%,rgb(255 255 255/.55) 45%,#fff 50%,rgb(255 255 255/.55) 55%,transparent 62%);
+  animation:fx-holo-sweep var(--fx-cycle) cubic-bezier(.45,0,.55,1) infinite}
+@keyframes fx-holo-sweep{0%{transform:translate(-68.75%,-68.75%)}65%,100%{transform:translate(0,0)}}
+/* Le holo se déplace (17/11/2026) : il n’apparaît que dans une zone lumineuse qui va et vient sur l’axe horizontal, au rythme de
+   l’animation (--t), et suit aussi le doigt ; hors de la zone, un voile noir (sans effet en color dodge) éteint le reflet.
+   Plus « Animation du holo » est haut, plus la zone est marquée ; à 0, tout le holo reste allumé comme avant */
+.fx .card.r-holo{--h-win:calc(var(--ho-anim) * .85)}
+.fx .card.r-reverse{--h-win:calc(var(--r-anim) * .85)}
+.fx .card.r-full{--h-win:calc(var(--f-anim) * .85)}
+.fx :is(.r-holo .c-pic .bkg .foil,.r-reverse .rfoil,.r-full .rfoil)::before{content:"";position:absolute;top:0;bottom:0;left:-100%;right:-100%;pointer-events:none;
+  background:linear-gradient(100deg,rgb(0 0 0/var(--h-win,0)) 30%,transparent 43% 57%,rgb(0 0 0/var(--h-win,0)) 70%);
+  /* voile 3 fois plus large que la carte, qui glisse : la zone claire va de 10 % à 90 % de la largeur (et suit un peu le doigt) */
+  translate:clamp(-14%,(.5 - var(--t)) * 26.6% - (var(--mx) - 50%) * .12,14%) 0}
+/* Reflet : une bande large et douce qui traverse la carte (pas de tache qui suit le doigt) */
+.fx .r-reverse .sheen{display:block;opacity:var(--r-glare);mix-blend-mode:overlay;filter:none;
+  background:linear-gradient(calc(var(--h-angle) - 15deg),transparent 38%,rgb(255 255 255/.85) 50%,transparent 62%) no-repeat;
+  background-size:250% 250%;background-position:var(--mx) var(--my)}
+
+/* ───── Full art et or : fond + portrait détouré séparés ───── */
+.fx .card:is(.r-full,.r-gold) :is(.fa-bg,.fa-portrait){display:block}
+.fx .card.r-full{--f-pat:255 255 255;--star:#fff;--depth:var(--f-depth);--pdepth:var(--f-pdepth);--halo:var(--f-halo)}
+.fx .card.r-gold{--f-pat:242 211 117;--star:#FFF4C2;--depth:var(--o-depth);--pdepth:var(--o-pdepth);--halo:var(--o-halo)}
+/* Fond : dégradé de la couleur du parti ; il déborde pour la parallaxe */
+.fx .fa-bg{inset:calc(-14 * var(--u));overflow:hidden;
+  background:radial-gradient(85% 55% at 50% 40%,color-mix(in srgb,var(--c) 72%,#fff) 0%,var(--c) 42%,color-mix(in srgb,var(--c) 50%,var(--ink)) 78%,var(--ink) 100%);
+  translate:calc((var(--mx) - 50%) * .05 * var(--depth)) calc((var(--my) - 50%) * .05 * var(--depth))}
+.fx :is(.r-full,.r-gold) .fa-bg::after{content:"";position:absolute;inset:0;z-index:1;mix-blend-mode:var(--h-blend);opacity:calc(var(--foil) * (.55 + .45 * var(--pd)))}
+
+/* Vignette (bords du fond assombris) et grain de papier (par-dessus fond et portrait) */
+.fx .card.r-full{--vig:var(--f-vig);--grain:var(--f-grain)}
+.fx .card.r-gold{--vig:var(--o-vig);--grain:var(--o-grain)}
+.fx .fa-bg::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(closest-side at 50% 44%,transparent 45%,rgb(0 0 0/var(--vig)) 100%)}
+.fa-grain{display:none}
+/* Bas de carte assombri au-dessus du portrait, pour lire l’édition et la jauge (Figma : bottom-shade, black/alpha-30 → 55) */
+.fa-fade{display:none}
+.fx .card:is(.r-full,.r-gold) .fa-fade{display:block;left:0;right:0;bottom:0;height:calc(120 * var(--u));z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgb(0 0 0/0),rgb(0 0 0/.3) 55%,rgb(0 0 0/.55))}
+/* Full art et or : prénom, nom et poste passent derrière le portrait (effet de profondeur, comme la fenêtre des autres finitions) */
+.fx .card:is(.r-full,.r-gold) .fa-portrait{z-index:2}
+.fx .card:is(.r-full,.r-gold) :is(.c-name,.c-pic){z-index:1}
+.fx .card:is(.r-full,.r-gold) .fa-grain{display:block;inset:0;pointer-events:none;opacity:var(--grain);mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23g%29'/%3E%3C/svg%3E") 0 0/calc(160 * var(--u)) calc(160 * var(--u))}
+
+/* ───── Patterns du full art et de l’or (17/11/2026) : 25 motifs réguliers, un par candidat (PATTERN_PARTI dans carte.js) ─────
+   Dessinés une seule fois en masques (--pat-*, tuiles en --tu) et servis aux deux finitions : le « Pattern du holo » du full art, le holo de la holo et de la reverse
+   (le holo n’apparaît qu’à travers le pattern, plus un peu entre les motifs) et le « Pattern » de l’or (calque fixe, sans animation) */
+.fx .face{
+  --pat-art-deco:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='.7'%3E%3Cpath d='M0 10a10 10 0 0 1 20 0M3 10a7 7 0 0 1 14 0M6 10a4 4 0 0 1 8 0'/%3E%3Cpath d='M-10 20a10 10 0 0 1 20 0M-7 20a7 7 0 0 1 14 0M-4 20a4 4 0 0 1 8 0M10 20a10 10 0 0 1 20 0M13 20a7 7 0 0 1 14 0M16 20a4 4 0 0 1 8 0'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(14 * var(--tu)) calc(14 * var(--tu));
+  --pat-trame-manga:radial-gradient(circle,#000 0 calc(1 * var(--tu)),transparent calc(1.25 * var(--tu))) 0 0/calc(4.4 * var(--tu)) calc(4.4 * var(--tu));
+  --pat-ondes:repeating-radial-gradient(circle at 50% 42%,#000 0 calc(0.9 * var(--tu)),transparent calc(0.9 * var(--tu)) calc(9 * var(--tu)));
+  --pat-grille:linear-gradient(#000 0 calc(0.7 * var(--tu)),transparent 0) 0 0/calc(11 * var(--tu)) calc(11 * var(--tu)),linear-gradient(90deg,#000 0 calc(0.7 * var(--tu)),transparent 0) 0 0/calc(11 * var(--tu)) calc(11 * var(--tu));
+  --pat-losanges:repeating-linear-gradient(60deg,#000 0 calc(0.6 * var(--tu)),transparent calc(0.6 * var(--tu)) calc(12 * var(--tu))),repeating-linear-gradient(-60deg,#000 0 calc(0.6 * var(--tu)),transparent calc(0.6 * var(--tu)) calc(12 * var(--tu)));
+  --pat-vagues:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12'%3E%3Cpath d='M0 6q10-6 20 0t20 0' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(16 * var(--tu)) calc(4.8 * var(--tu));
+  --pat-trame:radial-gradient(circle,#000 0 calc(0.9 * var(--tu)),transparent calc(1.2 * var(--tu))) 0 0/calc(7 * var(--tu)) calc(7 * var(--tu));
+  --pat-lignes:repeating-linear-gradient(-32deg,#000 0 calc(0.7 * var(--tu)),transparent calc(0.7 * var(--tu)) calc(6 * var(--tu)));
+  --pat-scanlines:repeating-linear-gradient(0deg,#000 0 calc(0.5 * var(--tu)),transparent calc(0.5 * var(--tu)) calc(2.4 * var(--tu)));
+  --pat-tissage:repeating-linear-gradient(45deg,#000 0 calc(0.45 * var(--tu)),transparent calc(0.45 * var(--tu)) calc(4 * var(--tu))),repeating-linear-gradient(-45deg,#000 0 calc(0.45 * var(--tu)),transparent calc(0.45 * var(--tu)) calc(4 * var(--tu)));
+  --pat-micro-pois:radial-gradient(circle,#000 0 calc(0.5 * var(--tu)),transparent calc(0.75 * var(--tu))) 0 0/calc(8 * var(--tu)) calc(8 * var(--tu)),radial-gradient(circle,#000 0 calc(0.45 * var(--tu)),transparent calc(0.7 * var(--tu))) calc(4 * var(--tu)) calc(4 * var(--tu))/calc(8 * var(--tu)) calc(8 * var(--tu));
+  --pat-chevrons:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath d='M0 7l6-5 6 5' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/calc(7 * var(--tu)) calc(5.25 * var(--tu));
+  --pat-ecailles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M0 10a10 10 0 0 1 20 0M-10 20a10 10 0 0 1 20 0M10 20a10 10 0 0 1 20 0' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/calc(9 * var(--tu)) calc(9 * var(--tu));
+  --pat-hexagones:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34M28 0v34L0 50v34l28 16 28-16V50L28 34' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") 0 0/calc(11 * var(--tu)) calc(19.6 * var(--tu));
+  --pat-triangles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='17.32'%3E%3Cpath d='M0 17.32L10 0l10 17.32zM10 0h20M-10 17.32h40' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(9 * var(--tu)) calc(7.8 * var(--tu));
+  --pat-zigzag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 5l3-4 3 4 3-4 3 4' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(8 * var(--tu)) calc(4 * var(--tu));
+  --pat-croisillons:repeating-linear-gradient(45deg,#000 0 calc(0.5 * var(--tu)),transparent calc(0.5 * var(--tu)) calc(5 * var(--tu))),repeating-linear-gradient(-45deg,#000 0 calc(0.5 * var(--tu)),transparent calc(0.5 * var(--tu)) calc(5 * var(--tu)));
+  --pat-damier:conic-gradient(#000 25%,transparent 0 50%,#000 0 75%,transparent 0) 0 0/calc(8 * var(--tu)) calc(8 * var(--tu));
+  --pat-pixels:conic-gradient(#000 25%,transparent 0) 0 0/calc(3 * var(--tu)) calc(3 * var(--tu)),conic-gradient(from 180deg,#000 25%,transparent 0) calc(1.5 * var(--tu)) calc(1.5 * var(--tu))/calc(9 * var(--tu)) calc(9 * var(--tu));
+  --pat-moire:repeating-radial-gradient(circle at 30% 30%,#000 0 calc(0.5 * var(--tu)),transparent calc(0.5 * var(--tu)) calc(2.6 * var(--tu))),repeating-radial-gradient(circle at 70% 60%,#000 0 calc(0.5 * var(--tu)),transparent calc(0.5 * var(--tu)) calc(2.7 * var(--tu)));
+  --pat-cercles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='6' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-croix:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M6 3v6M3 6h6' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/calc(7 * var(--tu)) calc(7 * var(--tu));
+  --pat-astres:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M10 4Q10.8 9.2 16 10Q10.8 10.8 10 16Q9.2 10.8 4 10Q9.2 9.2 10 4z'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  /* 03/12/2026 : Labib, Markovic, Becht, Kazib, Mathieu, Platret */
+  --pat-etoiles-cinq:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M10.00 5.00L11.23 8.30L14.76 8.45L12.00 10.65L12.94 14.05L10.00 12.10L7.06 14.05L8.00 10.65L5.24 8.45L8.77 8.30z'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-gouttes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M10 3.5C12.6 7 14.2 9.6 14.2 12A4.2 4.2 0 0 1 5.8 12C5.8 9.6 7.4 7 10 3.5z' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-spirales:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M10 10a1 1 0 0 1 1 1 2 2 0 0 1-2 2 3 3 0 0 1-3-3 4 4 0 0 1 4-4 5 5 0 0 1 5 5 6 6 0 0 1-6 6' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(11 * var(--tu)) calc(11 * var(--tu));
+  /* 03/12/2026 (Adrien) : vélos pour Benoit Mathieu (Cap 500 signatures, tour de France à vélo) */
+  --pat-velo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath id='b' d='M2 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 12h6l-2-5zM10 7h6l-4 5M16 7l2 5M10 7v-1M8.8 6h2.4M16 7l-.6-1.6h1.6'/%3E%3Cuse href='%23b' x='24' y='24'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  /* 09/12/2026 (Adrien) : montagnes pour Jean Lassalle (Pyrénées, vallée d’Aspe) */
+  --pat-montagnes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Cpath d='M0 15.5 6 8 9 11.5 13 4 20 15.5M11.1 7.6 12.3 8.5 13.4 7.6 14.4 8.5 15 7.6' fill='none' stroke='%23000' stroke-width='1' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0/calc(12 * var(--tu)) calc(9.6 * var(--tu));
+  /* 10/12/2026 (Adrien, à l’essai) : un pattern par candidat tiré de son profil (métier, région, passion) — PATTERNS_PROFIL dans js/carte.js */
+  --pat-engrenages:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M12.00 2.50 L13.85 2.68 L14.76 5.35 L16.00 6.01 L18.72 5.28 L19.90 6.72 L18.65 9.24 L19.06 10.60 L21.50 12.00 L21.32 13.85 L18.65 14.76 L17.99 16.00 L18.72 18.72 L17.28 19.90 L14.76 18.65 L13.40 19.06 L12.00 21.50 L10.15 21.32 L9.24 18.65 L8.00 17.99 L5.28 18.72 L4.10 17.28 L5.35 14.76 L4.94 13.40 L2.50 12.00 L2.68 10.15 L5.35 9.24 L6.01 8.00 L5.28 5.28 L6.72 4.10 L9.24 5.35 L10.60 4.94Z M15.5 12A3.5 3.5 0 1 0 8.5 12A3.5 3.5 0 1 0 15.5 12Z' fill-rule='evenodd'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M12.00 2.50 L13.85 2.68 L14.76 5.35 L16.00 6.01 L18.72 5.28 L19.90 6.72 L18.65 9.24 L19.06 10.60 L21.50 12.00 L21.32 13.85 L18.65 14.76 L17.99 16.00 L18.72 18.72 L17.28 19.90 L14.76 18.65 L13.40 19.06 L12.00 21.50 L10.15 21.32 L9.24 18.65 L8.00 17.99 L5.28 18.72 L4.10 17.28 L5.35 14.76 L4.94 13.40 L2.50 12.00 L2.68 10.15 L5.35 9.24 L6.01 8.00 L5.28 5.28 L6.72 4.10 L9.24 5.35 L10.60 4.94Z M15.5 12A3.5 3.5 0 1 0 8.5 12A3.5 3.5 0 1 0 15.5 12Z' fill-rule='evenodd'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-rails:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M2 9.5h20M2 14.5h20' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4 7v10M8 7v10M12 7v10M16 7v10M20 7v10' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M2 9.5h20M2 14.5h20' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4 7v10M8 7v10M12 7v10M16 7v10M20 7v10' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-bus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M3.2 5.5h15.6a2.2 2.2 0 0 1 2.1 1.5l1.3 4.2V16.5H1.8V6.9a1.4 1.4 0 0 1 1.4-1.4zM1.8 13.2h20.4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M3.6 7.4h3.4v3.8H3.6zM8.3 7.4h3.4v3.8H8.3zM13 7.4h3.4v3.8H13zM17.7 7.4h1.9a.8 .8 0 0 1 .8 .6l.9 3.2h-3.6z'/%3E%3Cpath d='M17.4 13.2v3.3' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='6.2' cy='17' r='2.1'/%3E%3Ccircle cx='17' cy='17' r='2.1'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M3.2 5.5h15.6a2.2 2.2 0 0 1 2.1 1.5l1.3 4.2V16.5H1.8V6.9a1.4 1.4 0 0 1 1.4-1.4zM1.8 13.2h20.4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M3.6 7.4h3.4v3.8H3.6zM8.3 7.4h3.4v3.8H8.3zM13 7.4h3.4v3.8H13zM17.7 7.4h1.9a.8 .8 0 0 1 .8 .6l.9 3.2h-3.6z'/%3E%3Cpath d='M17.4 13.2v3.3' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='6.2' cy='17' r='2.1'/%3E%3Ccircle cx='17' cy='17' r='2.1'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-abeilles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M6 14a6 4.2 0 1 0 12 0a6 4.2 0 1 0-12 0' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9.6 10.1 11.4 9.85V18.15L9.6 17.9zM13.2 9.9 15 10.3V17.7L13.2 18.1z'/%3E%3Ccircle cx='4.5' cy='13.4' r='2.2'/%3E%3Cpath d='M17.9 13.4l3 .6-3 .9z'/%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Cellipse cx='10.2' cy='7.3' rx='2.4' ry='3.5' transform='rotate(-25 10.2 7.3)'/%3E%3Cellipse cx='14.4' cy='7.6' rx='2.2' ry='3.2' transform='rotate(22 14.4 7.6)'/%3E%3C/g%3E%3Cpath d='M3.8 11.5C3.4 9.6 2.4 8.6 1.4 8.4M5.2 11.3C5.4 9.4 5 8.2 4.4 7.6' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M6 14a6 4.2 0 1 0 12 0a6 4.2 0 1 0-12 0' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9.6 10.1 11.4 9.85V18.15L9.6 17.9zM13.2 9.9 15 10.3V17.7L13.2 18.1z'/%3E%3Ccircle cx='4.5' cy='13.4' r='2.2'/%3E%3Cpath d='M17.9 13.4l3 .6-3 .9z'/%3E%3Cg fill='none' stroke='%23000' stroke-width='1.1'%3E%3Cellipse cx='10.2' cy='7.3' rx='2.4' ry='3.5' transform='rotate(-25 10.2 7.3)'/%3E%3Cellipse cx='14.4' cy='7.6' rx='2.2' ry='3.2' transform='rotate(22 14.4 7.6)'/%3E%3C/g%3E%3Cpath d='M3.8 11.5C3.4 9.6 2.4 8.6 1.4 8.4M5.2 11.3C5.4 9.4 5 8.2 4.4 7.6' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-plumes-lettres:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M5 20L17 6M17 6c3.5 2.5-1 10-8 11c0-5 3.5-9.5 8-11zM11 12.5l3 1M9.5 15l2.5 .5' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M7 18l5-12 5 12M9 13.5h6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-mine:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M8 21L12 5L16 21M9.6 15h4.8M10.8 10.2h2.4M6 21h12' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='5' r='2.2' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M2 20C6 11 9 9.5 12 9.5S18 11 22 20z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-pellicule:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M3 4h18v16H3zM3 7h18M3 17h18M12 7v10' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='4.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='4.5' y='17.7' width='1.6' height='1.6'/%3E%3Crect x='8.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='8.5' y='17.7' width='1.6' height='1.6'/%3E%3Crect x='12.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='12.5' y='17.7' width='1.6' height='1.6'/%3E%3Crect x='16.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='16.5' y='17.7' width='1.6' height='1.6'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M3 4h18v16H3zM3 7h18M3 17h18M12 7v10' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='4.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='4.5' y='17.7' width='1.6' height='1.6'/%3E%3Crect x='8.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='8.5' y='17.7' width='1.6' height='1.6'/%3E%3Crect x='12.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='12.5' y='17.7' width='1.6' height='1.6'/%3E%3Crect x='16.5' y='4.7' width='1.6' height='1.6'/%3E%3Crect x='16.5' y='17.7' width='1.6' height='1.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-tourbillons:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-objectifs:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='12' r='4.2' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M12 3.5l3 6.2M20.5 12l-6.7 1.3M15.6 19.7l-4.6-4.3M5 17l4.3-3.3M4.2 8.5l6.2 0' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='12' r='4.2' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M12 3.5l3 6.2M20.5 12l-6.7 1.3M15.6 19.7l-4.6-4.3M5 17l4.3-3.3M4.2 8.5l6.2 0' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-pattes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cellipse cx='12' cy='15.5' rx='4.4' ry='3.6'/%3E%3Cellipse cx='6.2' cy='10.6' rx='1.8' ry='2.3'/%3E%3Cellipse cx='9.9' cy='7.4' rx='1.8' ry='2.4'/%3E%3Cellipse cx='14.1' cy='7.4' rx='1.8' ry='2.4'/%3E%3Cellipse cx='17.8' cy='10.6' rx='1.8' ry='2.3'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cellipse cx='12' cy='15.5' rx='4.4' ry='3.6'/%3E%3Cellipse cx='6.2' cy='10.6' rx='1.8' ry='2.3'/%3E%3Cellipse cx='9.9' cy='7.4' rx='1.8' ry='2.4'/%3E%3Cellipse cx='14.1' cy='7.4' rx='1.8' ry='2.4'/%3E%3Cellipse cx='17.8' cy='10.6' rx='1.8' ry='2.3'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-maths:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M5 7h14M9 7v11M15 7v9.5c0 1 .6 1.5 1.8 1.5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 0)'%3E%3Cpath d='M3 13l2.2-1 3.3 7 5-15H21' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(12 24)'%3E%3Cpath d='M12 12c-2.2-2.6-6.5-2.6-6.5 0s4.3 2.6 6.5 0 6.5-2.6 6.5 0-4.3 2.6-6.5 0z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(36 24)'%3E%3Cpath d='M12 6v12M6 12h12' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(-12 24)'%3E%3Cpath d='M12 6v12M6 12h12' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-boussoles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M12 5.5l2.2 6.5h-4.4z'/%3E%3Cpath d='M12 18.5l2.2-6.5h-4.4z' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 2v1.5M22 12h-1.5M12 22v-1.5M2 12h1.5' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M12 5.5l2.2 6.5h-4.4z'/%3E%3Cpath d='M12 18.5l2.2-6.5h-4.4z' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 2v1.5M22 12h-1.5M12 22v-1.5M2 12h1.5' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-cadenas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2.5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M5.5 12a3 4.5 0 1 0 6 0a3 4.5 0 1 0-6 0M15 9l2.5-1.5V17M15 17h5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-ancres:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='12' cy='4.5' r='2' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M12 6.5V21M7.5 9.5h9M4 14c0 4 3.5 7 8 7s8-3 8-7M4 14l-1.5 2M4 14l2.4 .6M20 14l1.5 2M20 14l-2.4 .6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='12' cy='4.5' r='2' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M12 6.5V21M7.5 9.5h9M4 14c0 4 3.5 7 8 7s8-3 8-7M4 14l-1.5 2M4 14l2.4 .6M20 14l1.5 2M20 14l-2.4 .6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-soucoupes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M3 14c0-2 4-3.5 9-3.5s9 1.5 9 3.5-4 3.5-9 3.5-9-1.5-9-3.5zM7.5 11.2c0-3 2-5 4.5-5s4.5 2 4.5 5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='14' r='0.9'/%3E%3Ccircle cx='12' cy='15' r='0.9'/%3E%3Ccircle cx='17' cy='14' r='0.9'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M3 14c0-2 4-3.5 9-3.5s9 1.5 9 3.5-4 3.5-9 3.5-9-1.5-9-3.5zM7.5 11.2c0-3 2-5 4.5-5s4.5 2 4.5 5' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='14' r='0.9'/%3E%3Ccircle cx='12' cy='15' r='0.9'/%3E%3Ccircle cx='17' cy='14' r='0.9'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-judo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M3 3h18v18H3zM6 6h12v12H6z' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M2 10.2h20v3.6H2z'/%3E%3Crect x='9.3' y='8.3' width='5.4' height='7.4' rx='1.2'/%3E%3Cpath d='M10.6 15.4l-3 5.6M13.4 15.4l3 5.6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-plume-encrier:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M12 3l5 8-5 10-5-10zM12 13v8' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='11' r='1.2'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M7 11h10v9H7zM9 11V8h6v3M8 8h8' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M8 16h8v3H8z'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-touches:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='12' r='5.8' fill='none' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M9.8 14.6l2.2-5.4 2.2 5.4M10.6 12.8h2.8' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='12' r='5.8' fill='none' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M9.8 9.6h4.4l-4.4 5h4.4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-seigaiha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cdefs%3E%3Cmask id='m0' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='-10' cy='-5' r='10'/%3E%3Ccircle cx='-10' cy='5' r='10'/%3E%3Ccircle cx='10' cy='-5' r='10'/%3E%3Ccircle cx='10' cy='5' r='10'/%3E%3C/mask%3E%3Cmask id='m1' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='10' r='10'/%3E%3Ccircle cx='-10' cy='5' r='10'/%3E%3Ccircle cx='-10' cy='15' r='10'/%3E%3Ccircle cx='10' cy='5' r='10'/%3E%3Ccircle cx='10' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m2' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='20' r='10'/%3E%3Ccircle cx='-10' cy='15' r='10'/%3E%3Ccircle cx='10' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m3' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3C/mask%3E%3Cmask id='m4' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='20' cy='0' r='10'/%3E%3Ccircle cx='10' cy='-5' r='10'/%3E%3Ccircle cx='10' cy='5' r='10'/%3E%3Ccircle cx='30' cy='-5' r='10'/%3E%3Ccircle cx='30' cy='5' r='10'/%3E%3C/mask%3E%3Cmask id='m5' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='20' cy='10' r='10'/%3E%3Ccircle cx='10' cy='5' r='10'/%3E%3Ccircle cx='10' cy='15' r='10'/%3E%3Ccircle cx='30' cy='5' r='10'/%3E%3Ccircle cx='30' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m6' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3Ccircle cx='10' cy='15' r='10'/%3E%3Ccircle cx='30' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m7' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3C/mask%3E%3Cmask id='m8' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='0' cy='10' r='10'/%3E%3Ccircle cx='-10' cy='5' r='10'/%3E%3C/mask%3E%3Cmask id='m9' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='10' r='10'/%3E%3Ccircle cx='0' cy='20' r='10'/%3E%3Ccircle cx='-10' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m10' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='20' r='10'/%3E%3C/mask%3E%3Cmask id='m11' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='0' r='10'/%3E%3Ccircle cx='0' cy='10' r='10'/%3E%3Ccircle cx='20' cy='0' r='10'/%3E%3Ccircle cx='20' cy='10' r='10'/%3E%3Ccircle cx='10' cy='5' r='10'/%3E%3C/mask%3E%3Cmask id='m12' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='10' r='10'/%3E%3Ccircle cx='0' cy='20' r='10'/%3E%3Ccircle cx='20' cy='10' r='10'/%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3Ccircle cx='10' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m13' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='0' cy='20' r='10'/%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3C/mask%3E%3Cmask id='m14' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='20' cy='0' r='10'/%3E%3Ccircle cx='20' cy='10' r='10'/%3E%3Ccircle cx='30' cy='5' r='10'/%3E%3C/mask%3E%3Cmask id='m15' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='20' cy='10' r='10'/%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3Ccircle cx='30' cy='15' r='10'/%3E%3C/mask%3E%3Cmask id='m16' maskUnits='userSpaceOnUse' x='-20' y='-20' width='60' height='50'%3E%3Crect x='-20' y='-20' width='60' height='50' fill='%23fff'/%3E%3Ccircle cx='20' cy='20' r='10'/%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23m0)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='0' cy='-10' r='9.3'/%3E%3Ccircle cx='0' cy='-10' r='6.4'/%3E%3Ccircle cx='0' cy='-10' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m1)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='0' cy='0' r='9.3'/%3E%3Ccircle cx='0' cy='0' r='6.4'/%3E%3Ccircle cx='0' cy='0' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m2)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='0' cy='10' r='9.3'/%3E%3Ccircle cx='0' cy='10' r='6.4'/%3E%3Ccircle cx='0' cy='10' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m3)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='0' cy='20' r='9.3'/%3E%3Ccircle cx='0' cy='20' r='6.4'/%3E%3Ccircle cx='0' cy='20' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m4)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='20' cy='-10' r='9.3'/%3E%3Ccircle cx='20' cy='-10' r='6.4'/%3E%3Ccircle cx='20' cy='-10' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m5)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='20' cy='0' r='9.3'/%3E%3Ccircle cx='20' cy='0' r='6.4'/%3E%3Ccircle cx='20' cy='0' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m6)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='20' cy='10' r='9.3'/%3E%3Ccircle cx='20' cy='10' r='6.4'/%3E%3Ccircle cx='20' cy='10' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m7)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='20' cy='20' r='9.3'/%3E%3Ccircle cx='20' cy='20' r='6.4'/%3E%3Ccircle cx='20' cy='20' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m8)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='-10' cy='-5' r='9.3'/%3E%3Ccircle cx='-10' cy='-5' r='6.4'/%3E%3Ccircle cx='-10' cy='-5' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m9)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='-10' cy='5' r='9.3'/%3E%3Ccircle cx='-10' cy='5' r='6.4'/%3E%3Ccircle cx='-10' cy='5' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m10)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='-10' cy='15' r='9.3'/%3E%3Ccircle cx='-10' cy='15' r='6.4'/%3E%3Ccircle cx='-10' cy='15' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m11)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='10' cy='-5' r='9.3'/%3E%3Ccircle cx='10' cy='-5' r='6.4'/%3E%3Ccircle cx='10' cy='-5' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m12)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='10' cy='5' r='9.3'/%3E%3Ccircle cx='10' cy='5' r='6.4'/%3E%3Ccircle cx='10' cy='5' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m13)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='10' cy='15' r='9.3'/%3E%3Ccircle cx='10' cy='15' r='6.4'/%3E%3Ccircle cx='10' cy='15' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m14)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='30' cy='-5' r='9.3'/%3E%3Ccircle cx='30' cy='-5' r='6.4'/%3E%3Ccircle cx='30' cy='-5' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m15)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='30' cy='5' r='9.3'/%3E%3Ccircle cx='30' cy='5' r='6.4'/%3E%3Ccircle cx='30' cy='5' r='3.5'/%3E%3C/g%3E%3Cg mask='url(%23m16)' fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='30' cy='15' r='9.3'/%3E%3Ccircle cx='30' cy='15' r='6.4'/%3E%3Ccircle cx='30' cy='15' r='3.5'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(11 * var(--tu)) calc(5.5 * var(--tu));
+  --pat-crayons:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M4 20l1.6-5L16 4.6a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L9 18.4zM5.6 15l3.4 3.4M14 6.6l3.4 3.4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M4 20l1.6-5L16 4.6a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L9 18.4zM5.6 15l3.4 3.4M14 6.6l3.4 3.4' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-brebis:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M8 9.2a2.8 2.8 0 0 1 4.6-1.6a2.8 2.8 0 0 1 4.6.8a2.8 2.8 0 0 1 1 5a2.8 2.8 0 0 1-3.7 2.3h-4.3a2.8 2.8 0 0 1-3.4-2.6a2.8 2.8 0 0 1 1.2-3.9zM10 15.7v3.8M15.5 15.7v3.8' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='5.3' cy='11.5' rx='2.5' ry='2'/%3E%3Cpath d='M4.4 9.8l-1.6-.9.3 1.6z'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M8 9.2a2.8 2.8 0 0 1 4.6-1.6a2.8 2.8 0 0 1 4.6.8a2.8 2.8 0 0 1 1 5a2.8 2.8 0 0 1-3.7 2.3h-4.3a2.8 2.8 0 0 1-3.4-2.6a2.8 2.8 0 0 1 1.2-3.9zM10 15.7v3.8M15.5 15.7v3.8' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cellipse cx='5.3' cy='11.5' rx='2.5' ry='2'/%3E%3Cpath d='M4.4 9.8l-1.6-.9.3 1.6z'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-conteneurs:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M2 6h10v6H2zM12 6h10v6H12zM7 12h10v6H7z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4.5 7.5v3M7 7.5v3M9.5 7.5v3M14.5 7.5v3M17 7.5v3M19.5 7.5v3M9.5 13.5v3M12 13.5v3M14.5 13.5v3' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M2 6h10v6H2zM12 6h10v6H12zM7 12h10v6H7z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M4.5 7.5v3M7 7.5v3M9.5 7.5v3M14.5 7.5v3M17 7.5v3M19.5 7.5v3M9.5 13.5v3M12 13.5v3M14.5 13.5v3' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-beffrois:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M9 21V10h6v11M8 10h8M10 10V6.5h4V10M12 6.5V2.5M10.5 4L12 2.5 13.5 4M11 21v-3h2v3' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='13.2' r='1.4' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M9 21V10h6v11M8 10h8M10 10V6.5h4V10M12 6.5V2.5M10.5 4L12 2.5 13.5 4M11 21v-3h2v3' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='13.2' r='1.4' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-palmiers:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M12 21c.6-4 .8-8 0-12M12 9C9 6 5.5 6.2 3.5 8M12 9c3-3 6.5-2.8 8.5-1M12 9c-2.4 .4-4.8 2.5-5.6 5.4M12 9c2.4 .4 4.8 2.5 5.6 5.4M12 9c.3-2.4 1.6-4.4 3.6-5.6M9 21h6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M12 21c.6-4 .8-8 0-12M12 9C9 6 5.5 6.2 3.5 8M12 9c3-3 6.5-2.8 8.5-1M12 9c-2.4 .4-4.8 2.5-5.6 5.4M12 9c2.4 .4 4.8 2.5 5.6 5.4M12 9c.3-2.4 1.6-4.4 3.6-5.6M9 21h6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-loupes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='10' cy='10' r='5.5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M14 14l6 6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M7.5 8.5a3 3 0 0 1 2.5-1.8' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='10' cy='10' r='5.5' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M14 14l6 6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M7.5 8.5a3 3 0 0 1 2.5-1.8' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-guitares:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cg transform='rotate(45 12 12)'%3E%3Cpath d='M12 9C9.6 9 8.2 10.4 8.2 12.2C8.2 13.4 8.9 14 8.9 14.6C8.9 15.3 6.6 16.3 6.6 19.2C6.6 22.1 9 24 12 24S17.4 22.1 17.4 19.2C17.4 16.3 15.1 15.3 15.1 14.6C15.1 14 15.8 13.4 15.8 12.2C15.8 10.4 14.4 9 12 9z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 9V1.8' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='10.6' y='-1.6' width='2.8' height='3.8' rx='.8'/%3E%3Cpath d='M10.6 -.6h-1.2M13.4 -.6h1.2M10.6 1.1h-1.2M13.4 1.1h1.2' fill='none' stroke='%23000' stroke-width='0.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.4' r='1.6'/%3E%3Cpath d='M10.2 20.7h3.6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cg transform='rotate(45 12 12)'%3E%3Cpath d='M12 9C9.6 9 8.2 10.4 8.2 12.2C8.2 13.4 8.9 14 8.9 14.6C8.9 15.3 6.6 16.3 6.6 19.2C6.6 22.1 9 24 12 24S17.4 22.1 17.4 19.2C17.4 16.3 15.1 15.3 15.1 14.6C15.1 14 15.8 13.4 15.8 12.2C15.8 10.4 14.4 9 12 9z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 9V1.8' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='10.6' y='-1.6' width='2.8' height='3.8' rx='.8'/%3E%3Cpath d='M10.6 -.6h-1.2M13.4 -.6h1.2M10.6 1.1h-1.2M13.4 1.1h1.2' fill='none' stroke='%23000' stroke-width='0.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.4' r='1.6'/%3E%3Cpath d='M10.2 20.7h3.6' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-masques:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cg transform='rotate(-12 12 12)'%3E%3Cpath d='M5 4.5C9 3 15 3 19 4.5C19.5 11 17 19.5 12 20.5C7 19.5 4.5 11 5 4.5ZM7.2 10C7.8 7.8 10.2 7.8 10.8 10C10 9.2 8 9.2 7.2 10ZM13.2 10C13.8 7.8 16.2 7.8 16.8 10C16 9.2 14 9.2 13.2 10ZM8 13.2C10 13.9 14 13.9 16 13.2C15.4 16.8 8.6 16.8 8 13.2Z' fill-rule='evenodd'/%3E%3Cpath d='M5.2 5.2C3.4 6 2.6 7.6 2.4 9.6' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cg transform='rotate(12 12 12)'%3E%3Cpath d='M5 4.5C9 3 15 3 19 4.5C19.5 11 17 19.5 12 20.5C7 19.5 4.5 11 5 4.5ZM7 8.6C8.4 9.6 9.8 9.8 10.8 9.4C10.4 11.2 7.8 11.2 7 8.6ZM17 8.6C15.6 9.6 14.2 9.8 13.2 9.4C13.6 11.2 16.2 11.2 17 8.6ZM8.4 16.6C9 13 15 13 15.6 16.6C14 15.7 10 15.7 8.4 16.6Z' fill-rule='evenodd'/%3E%3Cpath d='M18.8 5.2C20.6 6 21.4 7.6 21.6 9.6' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-tuiles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M10 5l5 5-5 5-5-5z'/%3E%3Cpath d='M10 1l9 9-9 9-9-9z' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M0 -3l3 3-3 3-3-3zM20 -3l3 3-3 3-3-3zM0 17l3 3-3 3-3-3zM20 17l3 3-3 3-3-3z'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-raisins:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='6.75' cy='7.6' r='1.65'/%3E%3Ccircle cx='10.25' cy='7.6' r='1.65'/%3E%3Ccircle cx='13.75' cy='7.6' r='1.65'/%3E%3Ccircle cx='17.25' cy='7.6' r='1.65'/%3E%3Ccircle cx='8.5' cy='10.7' r='1.65'/%3E%3Ccircle cx='12' cy='10.7' r='1.65'/%3E%3Ccircle cx='15.5' cy='10.7' r='1.65'/%3E%3Ccircle cx='10.25' cy='13.8' r='1.65'/%3E%3Ccircle cx='13.75' cy='13.8' r='1.65'/%3E%3Ccircle cx='12' cy='16.9' r='1.65'/%3E%3Cpath d='M12 5.9C12 4.6 12.5 3.5 13.4 2.7' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M13.4 3.4C14.8 1.4 18.4 1.2 20 3.2C18.4 5.4 15.2 5.4 13.4 3.4z'/%3E%3Cpath d='M11.6 5.4c-1.6-.7-2.8.2-2.5 1.2.3.8 1.4.6 1.2-.2' fill='none' stroke='%23000' stroke-width='0.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cx='6.75' cy='7.6' r='1.65'/%3E%3Ccircle cx='10.25' cy='7.6' r='1.65'/%3E%3Ccircle cx='13.75' cy='7.6' r='1.65'/%3E%3Ccircle cx='17.25' cy='7.6' r='1.65'/%3E%3Ccircle cx='8.5' cy='10.7' r='1.65'/%3E%3Ccircle cx='12' cy='10.7' r='1.65'/%3E%3Ccircle cx='15.5' cy='10.7' r='1.65'/%3E%3Ccircle cx='10.25' cy='13.8' r='1.65'/%3E%3Ccircle cx='13.75' cy='13.8' r='1.65'/%3E%3Ccircle cx='12' cy='16.9' r='1.65'/%3E%3Cpath d='M12 5.9C12 4.6 12.5 3.5 13.4 2.7' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M13.4 3.4C14.8 1.4 18.4 1.2 20 3.2C18.4 5.4 15.2 5.4 13.4 3.4z'/%3E%3Cpath d='M11.6 5.4c-1.6-.7-2.8.2-2.5 1.2.3.8 1.4.6 1.2-.2' fill='none' stroke='%23000' stroke-width='0.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-lecture:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 8.5v7l6-3.5z'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 8.5v7l6-3.5z'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-chats:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M8.5 21c-1.4-4.4-.4-7.8 2.6-8.8-1.6-.9-2.6-2.4-2.6-4.3L8 3.8l2.2 1.7c1-.4 2.6-.4 3.6 0L16 3.8l-.5 4.1c0 1.9-1 3.4-2.6 4.3 3 1 4 4.4 2.6 8.8z'/%3E%3Cpath d='M15.5 20.4c3.2.4 5-2 3.8-4.6' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M8.5 21c-1.4-4.4-.4-7.8 2.6-8.8-1.6-.9-2.6-2.4-2.6-4.3L8 3.8l2.2 1.7c1-.4 2.6-.4 3.6 0L16 3.8l-.5 4.1c0 1.9-1 3.4-2.6 4.3 3 1 4 4.4 2.6 8.8z'/%3E%3Cpath d='M15.5 20.4c3.2.4 5-2 3.8-4.6' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-micros:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg transform='translate(0 0)'%3E%3Cpath d='M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM9.6 7.4h4.8M9.6 9.8h4.8M6.5 10.5a5.5 5.5 0 0 0 11 0M12 16v4M8.5 20.5h7' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cg transform='translate(24 24)'%3E%3Cpath d='M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM9.6 7.4h4.8M9.6 9.8h4.8M6.5 10.5a5.5 5.5 0 0 0 11 0M12 16v4M8.5 20.5h7' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(26 * var(--tu)) calc(26 * var(--tu));
+  --pat-arcs:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M2 12a8 8 0 0 1 16 0M5.5 12a4.5 4.5 0 0 1 9 0' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(6 * var(--tu));
+  --pat-feuilles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M10 3Q15.5 10 10 17Q4.5 10 10 3zM10 5v10' fill='none' stroke='%23000' stroke-width='.9'/%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-mailles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='.9'%3E%3Ccircle cx='0' cy='0' r='7'/%3E%3Ccircle cx='20' cy='0' r='7'/%3E%3Ccircle cx='0' cy='20' r='7'/%3E%3Ccircle cx='20' cy='20' r='7'/%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-fleurettes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg fill='none' stroke='%23000' stroke-width='1'%3E%3Ccircle cx='10' cy='6.5' r='3'/%3E%3Ccircle cx='10' cy='13.5' r='3'/%3E%3Ccircle cx='6.5' cy='10' r='3'/%3E%3Ccircle cx='13.5' cy='10' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0/calc(10 * var(--tu)) calc(10 * var(--tu));
+  --pat-briques:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M0 .5h20M0 10.5h20M10 .5v10M.5 10.5v10' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 0 0/calc(12 * var(--tu)) calc(12 * var(--tu))}
+.fx .card.r-full[data-h-tex="art-deco"] .fa-bg::after{-webkit-mask:var(--pat-art-deco),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-art-deco),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="trame-manga"] .fa-bg::after{-webkit-mask:var(--pat-trame-manga),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-trame-manga),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="ondes"] .fa-bg::after{-webkit-mask:var(--pat-ondes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-ondes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="grille"] .fa-bg::after{-webkit-mask:var(--pat-grille),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-grille),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="losanges"] .fa-bg::after{-webkit-mask:var(--pat-losanges),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-losanges),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="vagues"] .fa-bg::after{-webkit-mask:var(--pat-vagues),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-vagues),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="trame"] .fa-bg::after{-webkit-mask:var(--pat-trame),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-trame),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="lignes"] .fa-bg::after{-webkit-mask:var(--pat-lignes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-lignes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="scanlines"] .fa-bg::after{-webkit-mask:var(--pat-scanlines),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-scanlines),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="tissage"] .fa-bg::after{-webkit-mask:var(--pat-tissage),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-tissage),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="micro-pois"] .fa-bg::after{-webkit-mask:var(--pat-micro-pois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-micro-pois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="chevrons"] .fa-bg::after{-webkit-mask:var(--pat-chevrons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-chevrons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="ecailles"] .fa-bg::after{-webkit-mask:var(--pat-ecailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-ecailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="hexagones"] .fa-bg::after{-webkit-mask:var(--pat-hexagones),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-hexagones),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="triangles"] .fa-bg::after{-webkit-mask:var(--pat-triangles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-triangles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="zigzag"] .fa-bg::after{-webkit-mask:var(--pat-zigzag),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-zigzag),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="croisillons"] .fa-bg::after{-webkit-mask:var(--pat-croisillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-croisillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="damier"] .fa-bg::after{-webkit-mask:var(--pat-damier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-damier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="pixels"] .fa-bg::after{-webkit-mask:var(--pat-pixels),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-pixels),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="moire"] .fa-bg::after{-webkit-mask:var(--pat-moire),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-moire),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="briques"] .fa-bg::after{-webkit-mask:var(--pat-briques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-briques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="cercles"] .fa-bg::after{-webkit-mask:var(--pat-cercles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-cercles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="fleurettes"] .fa-bg::after{-webkit-mask:var(--pat-fleurettes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-fleurettes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="croix"] .fa-bg::after{-webkit-mask:var(--pat-croix),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-croix),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="astres"] .fa-bg::after{-webkit-mask:var(--pat-astres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-astres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="etoiles-cinq"] .fa-bg::after{-webkit-mask:var(--pat-etoiles-cinq),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-etoiles-cinq),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="gouttes"] .fa-bg::after{-webkit-mask:var(--pat-gouttes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-gouttes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="spirales"] .fa-bg::after{-webkit-mask:var(--pat-spirales),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-spirales),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="velo"] .fa-bg::after{-webkit-mask:var(--pat-velo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-velo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="arcs"] .fa-bg::after{-webkit-mask:var(--pat-arcs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-arcs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="feuilles"] .fa-bg::after{-webkit-mask:var(--pat-feuilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-feuilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="mailles"] .fa-bg::after{-webkit-mask:var(--pat-mailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-mailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-full[data-h-tex="montagnes"] .fa-bg::after{-webkit-mask:var(--pat-montagnes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-montagnes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+/* Holo (fenêtre du portrait) et reverse (toute la carte) : le même pattern que le full art et l’or du candidat (17/11/2026) */
+.fx .card.r-holo[data-ho-tex="art-deco"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="art-deco"] .rfoil{-webkit-mask:var(--pat-art-deco),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-art-deco),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="trame-manga"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="trame-manga"] .rfoil{-webkit-mask:var(--pat-trame-manga),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-trame-manga),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="ondes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="ondes"] .rfoil{-webkit-mask:var(--pat-ondes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-ondes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="grille"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="grille"] .rfoil{-webkit-mask:var(--pat-grille),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-grille),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="losanges"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="losanges"] .rfoil{-webkit-mask:var(--pat-losanges),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-losanges),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="vagues"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="vagues"] .rfoil{-webkit-mask:var(--pat-vagues),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-vagues),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="trame"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="trame"] .rfoil{-webkit-mask:var(--pat-trame),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-trame),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="lignes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="lignes"] .rfoil{-webkit-mask:var(--pat-lignes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-lignes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="scanlines"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="scanlines"] .rfoil{-webkit-mask:var(--pat-scanlines),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-scanlines),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="tissage"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="tissage"] .rfoil{-webkit-mask:var(--pat-tissage),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-tissage),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="micro-pois"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="micro-pois"] .rfoil{-webkit-mask:var(--pat-micro-pois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-micro-pois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="chevrons"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="chevrons"] .rfoil{-webkit-mask:var(--pat-chevrons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-chevrons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="ecailles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="ecailles"] .rfoil{-webkit-mask:var(--pat-ecailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-ecailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="hexagones"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="hexagones"] .rfoil{-webkit-mask:var(--pat-hexagones),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-hexagones),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="triangles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="triangles"] .rfoil{-webkit-mask:var(--pat-triangles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-triangles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="zigzag"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="zigzag"] .rfoil{-webkit-mask:var(--pat-zigzag),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-zigzag),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="croisillons"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="croisillons"] .rfoil{-webkit-mask:var(--pat-croisillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-croisillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="damier"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="damier"] .rfoil{-webkit-mask:var(--pat-damier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-damier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="pixels"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="pixels"] .rfoil{-webkit-mask:var(--pat-pixels),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-pixels),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="moire"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="moire"] .rfoil{-webkit-mask:var(--pat-moire),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-moire),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="briques"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="briques"] .rfoil{-webkit-mask:var(--pat-briques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-briques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="cercles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="cercles"] .rfoil{-webkit-mask:var(--pat-cercles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-cercles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="fleurettes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="fleurettes"] .rfoil{-webkit-mask:var(--pat-fleurettes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-fleurettes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="croix"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="croix"] .rfoil{-webkit-mask:var(--pat-croix),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-croix),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="astres"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="astres"] .rfoil{-webkit-mask:var(--pat-astres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-astres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="etoiles-cinq"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="etoiles-cinq"] .rfoil{-webkit-mask:var(--pat-etoiles-cinq),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-etoiles-cinq),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="gouttes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="gouttes"] .rfoil{-webkit-mask:var(--pat-gouttes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-gouttes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="spirales"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="spirales"] .rfoil{-webkit-mask:var(--pat-spirales),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-spirales),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="velo"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="velo"] .rfoil{-webkit-mask:var(--pat-velo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-velo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="arcs"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="arcs"] .rfoil{-webkit-mask:var(--pat-arcs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-arcs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="feuilles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="feuilles"] .rfoil{-webkit-mask:var(--pat-feuilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-feuilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="mailles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="mailles"] .rfoil{-webkit-mask:var(--pat-mailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-mailles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="montagnes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="montagnes"] .rfoil{-webkit-mask:var(--pat-montagnes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-montagnes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer:not([data-pat=""]) .fa-pat{inset:0;background:rgb(var(--f-pat)/.34)}
+.fx .fa-layer[data-pat="art-deco"] .fa-pat{-webkit-mask:var(--pat-art-deco);mask:var(--pat-art-deco)}
+.fx .fa-layer[data-pat="trame-manga"] .fa-pat{-webkit-mask:var(--pat-trame-manga);mask:var(--pat-trame-manga)}
+.fx .fa-layer[data-pat="ondes"] .fa-pat{-webkit-mask:var(--pat-ondes);mask:var(--pat-ondes)}
+.fx .fa-layer[data-pat="grille"] .fa-pat{-webkit-mask:var(--pat-grille);mask:var(--pat-grille)}
+.fx .fa-layer[data-pat="losanges"] .fa-pat{-webkit-mask:var(--pat-losanges);mask:var(--pat-losanges)}
+.fx .fa-layer[data-pat="vagues"] .fa-pat{-webkit-mask:var(--pat-vagues);mask:var(--pat-vagues)}
+.fx .fa-layer[data-pat="trame"] .fa-pat{-webkit-mask:var(--pat-trame);mask:var(--pat-trame)}
+.fx .fa-layer[data-pat="lignes"] .fa-pat{-webkit-mask:var(--pat-lignes);mask:var(--pat-lignes)}
+.fx .fa-layer[data-pat="scanlines"] .fa-pat{-webkit-mask:var(--pat-scanlines);mask:var(--pat-scanlines)}
+.fx .fa-layer[data-pat="tissage"] .fa-pat{-webkit-mask:var(--pat-tissage);mask:var(--pat-tissage)}
+.fx .fa-layer[data-pat="micro-pois"] .fa-pat{-webkit-mask:var(--pat-micro-pois);mask:var(--pat-micro-pois)}
+.fx .fa-layer[data-pat="chevrons"] .fa-pat{-webkit-mask:var(--pat-chevrons);mask:var(--pat-chevrons)}
+.fx .fa-layer[data-pat="ecailles"] .fa-pat{-webkit-mask:var(--pat-ecailles);mask:var(--pat-ecailles)}
+.fx .fa-layer[data-pat="hexagones"] .fa-pat{-webkit-mask:var(--pat-hexagones);mask:var(--pat-hexagones)}
+.fx .fa-layer[data-pat="triangles"] .fa-pat{-webkit-mask:var(--pat-triangles);mask:var(--pat-triangles)}
+.fx .fa-layer[data-pat="zigzag"] .fa-pat{-webkit-mask:var(--pat-zigzag);mask:var(--pat-zigzag)}
+.fx .fa-layer[data-pat="croisillons"] .fa-pat{-webkit-mask:var(--pat-croisillons);mask:var(--pat-croisillons)}
+.fx .fa-layer[data-pat="damier"] .fa-pat{-webkit-mask:var(--pat-damier);mask:var(--pat-damier)}
+.fx .fa-layer[data-pat="pixels"] .fa-pat{-webkit-mask:var(--pat-pixels);mask:var(--pat-pixels)}
+.fx .fa-layer[data-pat="moire"] .fa-pat{-webkit-mask:var(--pat-moire);mask:var(--pat-moire)}
+.fx .fa-layer[data-pat="briques"] .fa-pat{-webkit-mask:var(--pat-briques);mask:var(--pat-briques)}
+.fx .fa-layer[data-pat="cercles"] .fa-pat{-webkit-mask:var(--pat-cercles);mask:var(--pat-cercles)}
+.fx .fa-layer[data-pat="fleurettes"] .fa-pat{-webkit-mask:var(--pat-fleurettes);mask:var(--pat-fleurettes)}
+.fx .fa-layer[data-pat="croix"] .fa-pat{-webkit-mask:var(--pat-croix);mask:var(--pat-croix)}
+.fx .fa-layer[data-pat="astres"] .fa-pat{-webkit-mask:var(--pat-astres);mask:var(--pat-astres)}
+.fx .fa-layer[data-pat="etoiles-cinq"] .fa-pat{-webkit-mask:var(--pat-etoiles-cinq);mask:var(--pat-etoiles-cinq)}
+.fx .fa-layer[data-pat="gouttes"] .fa-pat{-webkit-mask:var(--pat-gouttes);mask:var(--pat-gouttes)}
+.fx .fa-layer[data-pat="spirales"] .fa-pat{-webkit-mask:var(--pat-spirales);mask:var(--pat-spirales)}
+.fx .fa-layer[data-pat="velo"] .fa-pat{-webkit-mask:var(--pat-velo);mask:var(--pat-velo)}
+.fx .fa-layer[data-pat="arcs"] .fa-pat{-webkit-mask:var(--pat-arcs);mask:var(--pat-arcs)}
+.fx .fa-layer[data-pat="feuilles"] .fa-pat{-webkit-mask:var(--pat-feuilles);mask:var(--pat-feuilles)}
+.fx .fa-layer[data-pat="mailles"] .fa-pat{-webkit-mask:var(--pat-mailles);mask:var(--pat-mailles)}
+.fx .fa-layer[data-pat="montagnes"] .fa-pat{-webkit-mask:var(--pat-montagnes);mask:var(--pat-montagnes)}
+/* 10/12/2026 : patterns « profil », à l’essai */
+.fx .card.r-full[data-h-tex="engrenages"] .fa-bg::after{-webkit-mask:var(--pat-engrenages),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-engrenages),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="engrenages"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="engrenages"] .rfoil{-webkit-mask:var(--pat-engrenages),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-engrenages),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="engrenages"] .fa-pat{-webkit-mask:var(--pat-engrenages);mask:var(--pat-engrenages)}
+.fx .card.r-full[data-h-tex="rails"] .fa-bg::after{-webkit-mask:var(--pat-rails),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-rails),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="rails"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="rails"] .rfoil{-webkit-mask:var(--pat-rails),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-rails),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="rails"] .fa-pat{-webkit-mask:var(--pat-rails);mask:var(--pat-rails)}
+.fx .card.r-full[data-h-tex="bus"] .fa-bg::after{-webkit-mask:var(--pat-bus),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-bus),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="bus"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="bus"] .rfoil{-webkit-mask:var(--pat-bus),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-bus),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="bus"] .fa-pat{-webkit-mask:var(--pat-bus);mask:var(--pat-bus)}
+.fx .card.r-full[data-h-tex="abeilles"] .fa-bg::after{-webkit-mask:var(--pat-abeilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-abeilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="abeilles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="abeilles"] .rfoil{-webkit-mask:var(--pat-abeilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-abeilles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="abeilles"] .fa-pat{-webkit-mask:var(--pat-abeilles);mask:var(--pat-abeilles)}
+.fx .card.r-full[data-h-tex="plumes-lettres"] .fa-bg::after{-webkit-mask:var(--pat-plumes-lettres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-plumes-lettres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="plumes-lettres"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="plumes-lettres"] .rfoil{-webkit-mask:var(--pat-plumes-lettres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-plumes-lettres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="plumes-lettres"] .fa-pat{-webkit-mask:var(--pat-plumes-lettres);mask:var(--pat-plumes-lettres)}
+.fx .card.r-full[data-h-tex="mine"] .fa-bg::after{-webkit-mask:var(--pat-mine),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-mine),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="mine"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="mine"] .rfoil{-webkit-mask:var(--pat-mine),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-mine),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="mine"] .fa-pat{-webkit-mask:var(--pat-mine);mask:var(--pat-mine)}
+.fx .card.r-full[data-h-tex="pellicule"] .fa-bg::after{-webkit-mask:var(--pat-pellicule),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-pellicule),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="pellicule"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="pellicule"] .rfoil{-webkit-mask:var(--pat-pellicule),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-pellicule),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="pellicule"] .fa-pat{-webkit-mask:var(--pat-pellicule);mask:var(--pat-pellicule)}
+.fx .card.r-full[data-h-tex="tourbillons"] .fa-bg::after{-webkit-mask:var(--pat-tourbillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-tourbillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="tourbillons"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="tourbillons"] .rfoil{-webkit-mask:var(--pat-tourbillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-tourbillons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="tourbillons"] .fa-pat{-webkit-mask:var(--pat-tourbillons);mask:var(--pat-tourbillons)}
+.fx .card.r-full[data-h-tex="objectifs"] .fa-bg::after{-webkit-mask:var(--pat-objectifs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-objectifs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="objectifs"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="objectifs"] .rfoil{-webkit-mask:var(--pat-objectifs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-objectifs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="objectifs"] .fa-pat{-webkit-mask:var(--pat-objectifs);mask:var(--pat-objectifs)}
+.fx .card.r-full[data-h-tex="pattes"] .fa-bg::after{-webkit-mask:var(--pat-pattes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-pattes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="pattes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="pattes"] .rfoil{-webkit-mask:var(--pat-pattes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-pattes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="pattes"] .fa-pat{-webkit-mask:var(--pat-pattes);mask:var(--pat-pattes)}
+.fx .card.r-full[data-h-tex="maths"] .fa-bg::after{-webkit-mask:var(--pat-maths),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-maths),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="maths"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="maths"] .rfoil{-webkit-mask:var(--pat-maths),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-maths),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="maths"] .fa-pat{-webkit-mask:var(--pat-maths);mask:var(--pat-maths)}
+.fx .card.r-full[data-h-tex="boussoles"] .fa-bg::after{-webkit-mask:var(--pat-boussoles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-boussoles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="boussoles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="boussoles"] .rfoil{-webkit-mask:var(--pat-boussoles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-boussoles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="boussoles"] .fa-pat{-webkit-mask:var(--pat-boussoles);mask:var(--pat-boussoles)}
+.fx .card.r-full[data-h-tex="cadenas"] .fa-bg::after{-webkit-mask:var(--pat-cadenas),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-cadenas),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="cadenas"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="cadenas"] .rfoil{-webkit-mask:var(--pat-cadenas),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-cadenas),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="cadenas"] .fa-pat{-webkit-mask:var(--pat-cadenas);mask:var(--pat-cadenas)}
+.fx .card.r-full[data-h-tex="ancres"] .fa-bg::after{-webkit-mask:var(--pat-ancres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-ancres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="ancres"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="ancres"] .rfoil{-webkit-mask:var(--pat-ancres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-ancres),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="ancres"] .fa-pat{-webkit-mask:var(--pat-ancres);mask:var(--pat-ancres)}
+.fx .card.r-full[data-h-tex="soucoupes"] .fa-bg::after{-webkit-mask:var(--pat-soucoupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-soucoupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="soucoupes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="soucoupes"] .rfoil{-webkit-mask:var(--pat-soucoupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-soucoupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="soucoupes"] .fa-pat{-webkit-mask:var(--pat-soucoupes);mask:var(--pat-soucoupes)}
+.fx .card.r-full[data-h-tex="judo"] .fa-bg::after{-webkit-mask:var(--pat-judo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-judo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="judo"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="judo"] .rfoil{-webkit-mask:var(--pat-judo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-judo),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="judo"] .fa-pat{-webkit-mask:var(--pat-judo);mask:var(--pat-judo)}
+.fx .card.r-full[data-h-tex="plume-encrier"] .fa-bg::after{-webkit-mask:var(--pat-plume-encrier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-plume-encrier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="plume-encrier"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="plume-encrier"] .rfoil{-webkit-mask:var(--pat-plume-encrier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-plume-encrier),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="plume-encrier"] .fa-pat{-webkit-mask:var(--pat-plume-encrier);mask:var(--pat-plume-encrier)}
+.fx .card.r-full[data-h-tex="touches"] .fa-bg::after{-webkit-mask:var(--pat-touches),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-touches),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="touches"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="touches"] .rfoil{-webkit-mask:var(--pat-touches),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-touches),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="touches"] .fa-pat{-webkit-mask:var(--pat-touches);mask:var(--pat-touches)}
+.fx .card.r-full[data-h-tex="seigaiha"] .fa-bg::after{-webkit-mask:var(--pat-seigaiha),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-seigaiha),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="seigaiha"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="seigaiha"] .rfoil{-webkit-mask:var(--pat-seigaiha),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-seigaiha),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="seigaiha"] .fa-pat{-webkit-mask:var(--pat-seigaiha);mask:var(--pat-seigaiha)}
+.fx .card.r-full[data-h-tex="crayons"] .fa-bg::after{-webkit-mask:var(--pat-crayons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-crayons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="crayons"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="crayons"] .rfoil{-webkit-mask:var(--pat-crayons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-crayons),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="crayons"] .fa-pat{-webkit-mask:var(--pat-crayons);mask:var(--pat-crayons)}
+.fx .card.r-full[data-h-tex="brebis"] .fa-bg::after{-webkit-mask:var(--pat-brebis),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-brebis),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="brebis"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="brebis"] .rfoil{-webkit-mask:var(--pat-brebis),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-brebis),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="brebis"] .fa-pat{-webkit-mask:var(--pat-brebis);mask:var(--pat-brebis)}
+.fx .card.r-full[data-h-tex="conteneurs"] .fa-bg::after{-webkit-mask:var(--pat-conteneurs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-conteneurs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="conteneurs"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="conteneurs"] .rfoil{-webkit-mask:var(--pat-conteneurs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-conteneurs),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="conteneurs"] .fa-pat{-webkit-mask:var(--pat-conteneurs);mask:var(--pat-conteneurs)}
+.fx .card.r-full[data-h-tex="beffrois"] .fa-bg::after{-webkit-mask:var(--pat-beffrois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-beffrois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="beffrois"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="beffrois"] .rfoil{-webkit-mask:var(--pat-beffrois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-beffrois),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="beffrois"] .fa-pat{-webkit-mask:var(--pat-beffrois);mask:var(--pat-beffrois)}
+.fx .card.r-full[data-h-tex="palmiers"] .fa-bg::after{-webkit-mask:var(--pat-palmiers),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-palmiers),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="palmiers"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="palmiers"] .rfoil{-webkit-mask:var(--pat-palmiers),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-palmiers),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="palmiers"] .fa-pat{-webkit-mask:var(--pat-palmiers);mask:var(--pat-palmiers)}
+.fx .card.r-full[data-h-tex="loupes"] .fa-bg::after{-webkit-mask:var(--pat-loupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-loupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="loupes"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="loupes"] .rfoil{-webkit-mask:var(--pat-loupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-loupes),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="loupes"] .fa-pat{-webkit-mask:var(--pat-loupes);mask:var(--pat-loupes)}
+.fx .card.r-full[data-h-tex="guitares"] .fa-bg::after{-webkit-mask:var(--pat-guitares),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-guitares),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="guitares"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="guitares"] .rfoil{-webkit-mask:var(--pat-guitares),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-guitares),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="guitares"] .fa-pat{-webkit-mask:var(--pat-guitares);mask:var(--pat-guitares)}
+.fx .card.r-full[data-h-tex="masques"] .fa-bg::after{-webkit-mask:var(--pat-masques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-masques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="masques"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="masques"] .rfoil{-webkit-mask:var(--pat-masques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-masques),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="masques"] .fa-pat{-webkit-mask:var(--pat-masques);mask:var(--pat-masques)}
+.fx .card.r-full[data-h-tex="tuiles"] .fa-bg::after{-webkit-mask:var(--pat-tuiles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-tuiles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="tuiles"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="tuiles"] .rfoil{-webkit-mask:var(--pat-tuiles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-tuiles),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="tuiles"] .fa-pat{-webkit-mask:var(--pat-tuiles);mask:var(--pat-tuiles)}
+.fx .card.r-full[data-h-tex="raisins"] .fa-bg::after{-webkit-mask:var(--pat-raisins),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-raisins),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="raisins"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="raisins"] .rfoil{-webkit-mask:var(--pat-raisins),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-raisins),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="raisins"] .fa-pat{-webkit-mask:var(--pat-raisins);mask:var(--pat-raisins)}
+.fx .card.r-full[data-h-tex="lecture"] .fa-bg::after{-webkit-mask:var(--pat-lecture),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-lecture),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="lecture"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="lecture"] .rfoil{-webkit-mask:var(--pat-lecture),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-lecture),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="lecture"] .fa-pat{-webkit-mask:var(--pat-lecture);mask:var(--pat-lecture)}
+.fx .card.r-full[data-h-tex="chats"] .fa-bg::after{-webkit-mask:var(--pat-chats),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-chats),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="chats"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="chats"] .rfoil{-webkit-mask:var(--pat-chats),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-chats),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="chats"] .fa-pat{-webkit-mask:var(--pat-chats);mask:var(--pat-chats)}
+.fx .card.r-full[data-h-tex="micros"] .fa-bg::after{-webkit-mask:var(--pat-micros),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-micros),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .card.r-holo[data-ho-tex="micros"] .c-pic .bkg .foil,.fx .card.r-reverse[data-r-tex="micros"] .rfoil{-webkit-mask:var(--pat-micros),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0);mask:var(--pat-micros),linear-gradient(rgb(0 0 0/var(--h-gap)) 0 0)}
+.fx .fa-layer[data-pat="micros"] .fa-pat{-webkit-mask:var(--pat-micros);mask:var(--pat-micros)}
+
+/* Motifs du fond, au choix : deux calques .fa-layer cumulables (data-bg, data-anim et --lop posés sur chaque calque) */
+.fx .fa-layer{position:absolute;inset:0;opacity:var(--lop,.8);transform:scale(var(--lsc,1));transform-origin:50% 42%}   /* --lsc : échelle du calque (labo, 13/11/2026) */
+/* Échelle sous 1 : la boîte du calque grandit d’autant (1 / --lsc) autour du point d’origine avant d’être réduite,
+   pour couvrir toute la carte — sinon le motif rétréci laissait des bandes vides sur les bords (15/11/2026) ;
+   étoiles, particules… (placées en px Figma) : positions multipliées par --lg pour rester au même endroit, seule leur taille réduit */
+.fx .fa-layer{--lgr:min(0,1 - 1 / var(--lsc,1));--lg:max(1,1 / var(--lsc,1));top:calc(var(--lgr) * 42%);bottom:calc(var(--lgr) * 58%);left:calc(var(--lgr) * 50%);right:calc(var(--lgr) * 50%)}
+.fx .fa-pat{position:absolute;inset:-30%;transform-origin:50% 42%}
+.fx .fa-stars{position:absolute;inset:0;display:none}
+.fx [data-bg="rayons"] .fa-pat{background:repeating-conic-gradient(from 0deg at 50% 42%,rgb(var(--f-pat)/.11) 0 5deg,transparent 5deg 15deg)}
+.fx [data-bg="projecteurs"] .fa-pat{filter:blur(calc(2.5 * var(--u)));background:
+  conic-gradient(from 135deg at 22% 18%,transparent 0 6deg,rgb(var(--f-pat)/.42) 10deg 20deg,transparent 26deg),
+  conic-gradient(from 199deg at 78% 18%,transparent 0 6deg,rgb(var(--f-pat)/.42) 10deg 20deg,transparent 26deg),
+  conic-gradient(from 168deg at 50% 16%,transparent 0 8deg,rgb(var(--f-pat)/.24) 10deg 14deg,transparent 18deg)}
+.fx [data-bg="particules"] .fa-stars{display:block}
+.fx [data-bg="particules"] .fa-stars i{border-radius:50%;scale:1.5;clip-path:none;background:radial-gradient(circle,var(--star) 0 30%,transparent 72%);
+  animation:fx-rise calc(var(--fx-cycle) * var(--k) * 1.6) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.6)}
+@keyframes fx-rise{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(calc(-70 * var(--u)))}}
+/* Lignes de vitesse (manga), version légère : deux trames de rayons de pas différents, seulement vers les bords */
+.fx [data-bg="vitesse"] .fa-pat{background:
+  repeating-conic-gradient(from 0deg at 50% 42%,rgb(var(--f-pat)/.4) 0 .75deg,transparent .75deg 9deg),
+  repeating-conic-gradient(from 4.1deg at 50% 42%,rgb(var(--f-pat)/.28) 0 1.2deg,transparent 1.2deg 17deg);
+  -webkit-mask:radial-gradient(ellipse calc(150 * var(--u)) calc(190 * var(--u)) at 50% 42%,transparent 64%,#000 100%);mask:radial-gradient(ellipse calc(150 * var(--u)) calc(190 * var(--u)) at 50% 42%,transparent 64%,#000 100%)}
+/* Étoiles filantes : quelques traits qui traversent le haut de la carte */
+.fx [data-bg="filantes"] .fa-stars{display:block}
+.fx [data-bg="filantes"] .fa-stars i:nth-child(-n+18){width:calc(46 * var(--u));height:calc(1 * var(--u));aspect-ratio:auto;border-radius:calc(1 * var(--u));clip-path:none;scale:1;background:linear-gradient(90deg,transparent,var(--star));
+  rotate:-28deg;opacity:0;animation:fx-shoot calc(var(--fx-cycle) * var(--k) * 1.1) ease-in infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.1)}
+/* étoiles filantes : 18 traits (8 avant le 17/11/2026), plus souvent ; les autres étoiles scintillent autour */
+@keyframes fx-shoot{0%{opacity:0;transform:translateX(calc(-60 * var(--u)))}5%{opacity:1}26%{opacity:0;transform:translateX(calc(90 * var(--u)))}100%{opacity:0;transform:translateX(calc(90 * var(--u)))}}
+/* Pluie de lumière : traits verticaux fins qui descendent */
+.fx [data-bg="pluie"] .fa-stars{display:block}
+.fx [data-bg="pluie"] .fa-stars i{width:calc(.8 * var(--u));height:calc(22 * var(--u));aspect-ratio:auto;border-radius:calc(1 * var(--u));clip-path:none;scale:1;background:linear-gradient(transparent,var(--star));
+  animation:fx-rain calc(var(--fx-cycle) * var(--k) * .8) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -.8)}
+.fx [data-bg="pluie"] .fa-stars i:nth-child(n+30){display:none}
+@keyframes fx-rain{0%{opacity:0;transform:translateY(calc(-50 * var(--u)))}20%{opacity:.8}100%{opacity:0;transform:translateY(calc(80 * var(--u)))}}
+.fx [data-bg="etoiles"] .fa-pat{background:radial-gradient(50% 36% at 50% 40%,rgb(var(--f-pat)/.18),transparent 70%)}
+.fx [data-bg="etoiles"] .fa-stars{display:block}
+/* Étoiles : petits points qui scintillent doucement, quelques ✦ plus grandes */
+.fa-stars i{position:absolute;left:calc(var(--x) * var(--u) * var(--lg,1));top:calc(var(--y) * var(--u) * var(--lg,1));width:calc(var(--s) * var(--u));aspect-ratio:1;translate:-50% -50%;border-radius:50%;
+  background:radial-gradient(circle,var(--star) 0 32%,transparent 72%);opacity:.3;
+  animation:fx-star calc(var(--fx-cycle) * var(--k)) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1)}
+.fa-stars i.big{border-radius:0;background:radial-gradient(circle,#fff 0 14%,var(--star) 34%,transparent 72%);
+  clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%)}
+@keyframes fx-star{0%,100%{opacity:.25;scale:.6}50%{opacity:1;scale:1}}
+
+/* Motifs subtils (13/11/2026, à la place de l’éclat de BD, du soleil levant, de la topographie, du rideau et du ruban tricolore) */
+/* Particules ajoutées le 17/11/2026 (à la place de la poussière d’or) */
+/* Lucioles : points lumineux qui flottent en boucle et s’allument doucement */
+.fx [data-bg="lucioles"] .fa-stars{display:block}
+.fx [data-bg="lucioles"] .fa-stars i{clip-path:none;border-radius:50%;width:calc((2 + var(--s) * .4) * var(--u));box-shadow:0 0 calc(4 * var(--u)) var(--star);
+  background:radial-gradient(circle,#fff 0 25%,var(--star) 45%,transparent 75%);
+  animation:fx-luciole calc(var(--fx-cycle) * var(--k) * 1.5) ease-in-out infinite alternate;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.5)}
+.fx [data-bg="lucioles"] .fa-stars i:nth-child(n+25){display:none}
+@keyframes fx-luciole{0%{opacity:.1;transform:translate(0,0)}35%{opacity:.9;transform:translate(calc(6 * var(--u)),calc(-8 * var(--u)))}70%{opacity:.4;transform:translate(calc(-5 * var(--u)),calc(-3 * var(--u)))}100%{opacity:.85;transform:translate(calc(3 * var(--u)),calc(6 * var(--u)))}}
+/* Neige de lumière : flocons doux qui descendent en se balançant */
+.fx [data-bg="neige"] .fa-stars{display:block}
+.fx [data-bg="neige"] .fa-stars i{clip-path:none;border-radius:50%;width:calc((1.5 + var(--s) * .35) * var(--u));background:radial-gradient(circle,var(--star) 0 45%,transparent 75%);
+  animation:fx-neige calc(var(--fx-cycle) * var(--k) * 2) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2)}
+@keyframes fx-neige{0%{opacity:0;transform:translate(0,calc(-40 * var(--u)))}15%{opacity:.8}50%{transform:translate(calc(6 * var(--u)),calc(25 * var(--u)))}85%{opacity:.6}100%{opacity:0;transform:translate(calc(-4 * var(--u)),calc(90 * var(--u)))}}
+/* Éclats ✦ : étoiles à quatre branches qui apparaissent d’un coup puis s’éteignent */
+.fx [data-bg="eclats"] .fa-stars{display:block}
+.fx [data-bg="eclats"] .fa-stars i{border-radius:0;width:calc((6 + var(--s) * .8) * var(--u));background:radial-gradient(circle,#fff 0 14%,var(--star) 34%,transparent 72%);
+  clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);
+  animation:fx-eclat calc(var(--fx-cycle) * var(--k) * 1.2) ease-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.2)}
+.fx [data-bg="eclats"] .fa-stars i:nth-child(n+19){display:none}
+@keyframes fx-eclat{0%,62%,100%{opacity:0;scale:.2;rotate:0deg}70%{opacity:1;scale:1.15;rotate:20deg}82%{opacity:.6;scale:.9;rotate:35deg}}
+/* Ondes de lumière : anneaux qui partent du portrait et s’élargissent */
+.fx [data-bg="ondes-lumiere"] .fa-stars{display:block}
+.fx [data-bg="ondes-lumiere"] .fa-stars i{left:50%;top:42%;width:calc(60 * var(--u));clip-path:none;border-radius:50%;background:none;
+  box-shadow:inset 0 0 0 calc(1.2 * var(--u)) rgb(var(--f-pat)/.55),0 0 calc(6 * var(--u)) rgb(var(--f-pat)/.25);
+  animation:fx-onde-lumiere calc(var(--fx-cycle) * 1.2) ease-out infinite}
+.fx [data-bg="ondes-lumiere"] .fa-stars i:nth-child(2){animation-delay:calc(var(--fx-cycle) * -.4)}
+.fx [data-bg="ondes-lumiere"] .fa-stars i:nth-child(3){animation-delay:calc(var(--fx-cycle) * -.8)}
+.fx [data-bg="ondes-lumiere"] .fa-stars i:nth-child(n+4){display:none}
+@keyframes fx-onde-lumiere{0%{opacity:0;scale:.3}15%{opacity:1}100%{opacity:0;scale:5}}
+/* Particules ajoutées le 17/11/2026 (2ᵉ série). Celles qui ont leur propre mouvement (éclairs, galaxie, soleil) passent
+   devant l’« Animation » du calque (.fa-layer dans le sélecteur), sinon elle les remplaçait */
+/* Bulles qui montent : petits anneaux qui remontent en ondulant et éclatent en haut */
+.fx [data-bg="bulles"] .fa-stars{display:block}
+.fx [data-bg="bulles"] .fa-stars i{clip-path:none;border-radius:50%;width:calc((3 + var(--s) * .6) * var(--u));background:radial-gradient(circle at 35% 35%,rgb(255 255 255/.7) 0 12%,transparent 30%);
+  box-shadow:inset 0 0 0 calc(.6 * var(--u)) var(--star);animation:fx-bulle calc(var(--fx-cycle) * var(--k) * 1.8) ease-in infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.8)}
+.fx [data-bg="bulles"] .fa-stars i:nth-child(n+31){display:none}
+@keyframes fx-bulle{0%{opacity:0;transform:translate(0,calc(60 * var(--u)))}15%{opacity:.85}50%{transform:translate(calc(4 * var(--u)),0)}90%{opacity:.7;scale:1}100%{opacity:0;scale:1.6;transform:translate(calc(-3 * var(--u)),calc(-60 * var(--u)))}}
+/* Feux d’artifice : des gerbes qui s’ouvrent en cercle puis retombent — 20 gerbes plus grandes depuis le 17/11/2026
+   (10 avant, trop peu), une sur trois blanche, avec un cœur lumineux */
+.fx [data-bg="feux-artifice"] .fa-stars{display:block}
+.fx [data-bg="feux-artifice"] .fa-stars i{clip-path:none;border-radius:50%;width:calc((30 + var(--s) * 3) * var(--u));top:calc(var(--y) * 1.2 * var(--u));
+  background:radial-gradient(circle,rgb(255 255 255/.9) 0 4%,transparent 9%),repeating-conic-gradient(var(--star) 0 5deg,transparent 5deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 9%,transparent 14% 26%,#000 32% 47%,transparent 50%);mask:radial-gradient(circle,#000 9%,transparent 14% 26%,#000 32% 47%,transparent 50%);
+  filter:drop-shadow(0 0 calc(3 * var(--u)) var(--star));
+  animation:fx-feu calc(var(--fx-cycle) * var(--k) * 1.2) ease-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.2)}
+.fx [data-bg="feux-artifice"] .fa-stars i:nth-child(3n){--star:#fff}
+.fx [data-bg="feux-artifice"] .fa-stars i:nth-child(n+21){display:none}
+@keyframes fx-feu{0%,45%{opacity:0;scale:.1}52%{opacity:1}80%{opacity:.7;scale:1.1;translate:-50% -45%}100%{opacity:0;scale:1.25;translate:-50% -32%}}
+/* Galaxie qui tourne : les étoiles tournent lentement autour du portrait en scintillant */
+.fx .fa-layer[data-bg="galaxie"] .fa-stars{display:block;inset:-20%;animation:fx-spin calc(var(--fx-cycle) * 8) linear infinite;transform-origin:50% 42%}
+.fx [data-bg="galaxie"] .fa-pat{background:radial-gradient(40% 26% at 50% 42%,rgb(var(--f-pat)/.16),transparent 70%)}
+/* Paillettes tricolores : points bleus, blancs et rouges qui scintillent (or : dorés et clairs) */
+.fx [data-bg="tricolore"] .fa-stars{display:block}
+.fx [data-bg="tricolore"] .fa-stars i{clip-path:none;border-radius:50%;width:calc((2 + var(--s) * .35) * var(--u));background:var(--bleu-400)}
+.fx [data-bg="tricolore"] .fa-stars i:nth-child(3n+1){background:#fff}
+.fx [data-bg="tricolore"] .fa-stars i:nth-child(3n+2){background:var(--rouge-400)}
+.fx .r-gold [data-bg="tricolore"] .fa-stars i{background:var(--gold-300)}
+.fx .r-gold [data-bg="tricolore"] .fa-stars i:nth-child(odd){background:var(--gold-100)}
+/* Averse oblique : traits fins qui tombent en biais */
+.fx [data-bg="averse"] .fa-stars{display:block}
+.fx [data-bg="averse"] .fa-stars i{width:calc(.7 * var(--u));height:calc(16 * var(--u));aspect-ratio:auto;border-radius:calc(1 * var(--u));clip-path:none;scale:1;rotate:20deg;
+  background:linear-gradient(transparent,var(--star));animation:fx-averse calc(var(--fx-cycle) * var(--k) * .6) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -.6)}
+@keyframes fx-averse{0%{opacity:0;transform:translate(calc(18 * var(--u)),calc(-50 * var(--u)))}20%{opacity:.8}100%{opacity:0;transform:translate(calc(-30 * var(--u)),calc(80 * var(--u)))}}
+/* Diamants qui tombent : petits losanges ◆ qui descendent en tournant */
+.fx [data-bg="diamants"] .fa-stars{display:block}
+.fx [data-bg="diamants"] .fa-stars i{border-radius:0;width:calc((3 + var(--s) * .5) * var(--u));clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(135deg,#fff,var(--star) 55%,rgb(var(--f-pat)/.6));animation:fx-diamant calc(var(--fx-cycle) * var(--k) * 1.6) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.6)}
+.fx [data-bg="diamants"] .fa-stars i:nth-child(n+31){display:none}
+@keyframes fx-diamant{0%{opacity:0;transform:translateY(calc(-40 * var(--u))) rotate(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(calc(80 * var(--u))) rotate(360deg)}}
+/* Soleil qui tourne : larges rayons lumineux qui tournent autour du portrait */
+.fx .fa-layer[data-bg="soleil"] .fa-pat{background:repeating-conic-gradient(from 0deg at 50% 42%,rgb(var(--f-pat)/.42) 0 7deg,transparent 7deg 20deg);
+  -webkit-mask:radial-gradient(circle at 50% 42%,#000 10%,rgb(0 0 0/.35) 60%,transparent 85%);mask:radial-gradient(circle at 50% 42%,#000 10%,rgb(0 0 0/.35) 60%,transparent 85%);
+  animation:fx-spin calc(var(--fx-cycle) * 4) linear infinite}
+/* Fontaine d’étincelles : des étincelles jaillissent du bas de la carte, montent puis retombent en s’éteignant */
+.fx [data-bg="fontaine"] .fa-stars{display:block}
+.fx [data-bg="fontaine"] .fa-stars i{left:calc(150 * var(--u));top:calc(470 * var(--u));clip-path:none;border-radius:50%;width:calc((2 + var(--s) * .4) * var(--u));
+  background:radial-gradient(circle,#fff 0 30%,var(--star) 55%,transparent 75%);box-shadow:0 0 calc(4 * var(--u)) var(--star);
+  --fx:calc((var(--x) - 164) * .9 * var(--u));animation:fx-fontaine calc(var(--fx-cycle) * var(--k) * .9) cubic-bezier(.2,.6,.4,1) infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -.9)}
+.fx [data-bg="fontaine"] .fa-stars i:nth-child(n+41){display:none}
+@keyframes fx-fontaine{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}55%{opacity:1;transform:translate(calc(var(--fx) * .7),calc((-200 - var(--y)) * var(--u)))}100%{opacity:0;transform:translate(var(--fx),calc((-120 - var(--y) * .4) * var(--u)))}}
+/* Pluie d’étoiles ✦ : grandes étoiles à quatre branches qui descendent en tournant et en brillant */
+.fx [data-bg="pluie-etoiles"] .fa-stars{display:block}
+.fx [data-bg="pluie-etoiles"] .fa-stars i{border-radius:0;width:calc((8 + var(--s) * .9) * var(--u));opacity:0;
+  background:radial-gradient(circle,#fff 0 16%,var(--star) 36%,transparent 72%);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+  animation:fx-pluie-etoiles calc(var(--fx-cycle) * var(--k) * 1.3) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.3)}
+.fx [data-bg="pluie-etoiles"] .fa-stars i:nth-child(n+23){display:none}
+@keyframes fx-pluie-etoiles{0%{opacity:0;transform:translateY(calc(-60 * var(--u))) rotate(0);scale:.6}15%{opacity:1}50%{scale:1.1}100%{opacity:0;transform:translateY(calc(120 * var(--u))) rotate(180deg);scale:.7}}
+/* Orbes lumineux (17/11/2026, à la place du bokeh, trop discret) : une douzaine de grosses lumières rondes et nettes au centre,
+   qui flottent lentement et s’allument tour à tour */
+.fx [data-bg="orbes"] .fa-stars{display:block}
+.fx [data-bg="orbes"] .fa-stars i{clip-path:none;border-radius:50%;width:calc((18 + var(--s) * 2.6) * var(--u));
+  background:radial-gradient(circle,rgb(255 255 255/.55) 0 18%,rgb(var(--f-pat)/.45) 40%,rgb(var(--f-pat)/.12) 62%,transparent 72%);
+  animation:fx-orbe calc(var(--fx-cycle) * var(--k) * 1.6) ease-in-out infinite alternate;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.6)}
+.fx [data-bg="orbes"] .fa-stars i:nth-child(n+13){display:none}
+@keyframes fx-orbe{0%{opacity:.15;transform:translate(0,calc(10 * var(--u)));scale:.8}50%{opacity:.95}100%{opacity:.5;transform:translate(calc(8 * var(--u)),calc(-14 * var(--u)));scale:1.1}}
+/* 3ᵉ série (17/11/2026) : des effets plus variés */
+/* Remplacent éclairs, grille néon et égaliseur (17/11/2026, peu lisibles) */
+/* Flocons ❄ : vrais flocons à six branches qui tombent en tournant */
+.fx [data-bg="flocons"] .fa-stars{display:block}
+.fx [data-bg="flocons"] .fa-stars i{border-radius:0;clip-path:none;width:calc((7 + var(--s) * .9) * var(--u));background:var(--star);top:calc(var(--y) * 1.5 * var(--u));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M12 2l-2 2.5M12 2l2 2.5M12 22l-2-2.5M12 22l2-2.5M3.3 7l3.1.4M3.3 7l1.2 2.9M20.7 17l-3.1-.4M20.7 17l-1.2-2.9M3.3 17l1.2-2.9M3.3 17l3.1-.4M20.7 7l-1.2 2.9M20.7 7l-3.1.4'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M12 2l-2 2.5M12 2l2 2.5M12 22l-2-2.5M12 22l2-2.5M3.3 7l3.1.4M3.3 7l1.2 2.9M20.7 17l-3.1-.4M20.7 17l-1.2-2.9M3.3 17l1.2-2.9M3.3 17l3.1-.4M20.7 7l-1.2 2.9M20.7 7l-3.1.4'/%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-flocon calc(var(--fx-cycle) * var(--k) * 2) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2)}
+.fx [data-bg="flocons"] .fa-stars i:nth-child(n+29){display:none}
+@keyframes fx-flocon{0%{opacity:0;transform:translate(0,calc(-60 * var(--u))) rotate(0)}12%{opacity:.9}50%{transform:translate(calc(8 * var(--u)),calc(10 * var(--u))) rotate(120deg)}100%{opacity:0;transform:translate(calc(-6 * var(--u)),calc(90 * var(--u))) rotate(240deg)}}
+/* Pétales qui tombent : pétales en goutte, qui descendent en se balançant et en se retournant */
+.fx [data-bg="petales"] .fa-stars{display:block}
+.fx [data-bg="petales"] .fa-stars i{clip-path:none;width:calc((6 + var(--s) * .7) * var(--u));aspect-ratio:.7;border-radius:100% 0 100% 0;top:calc(var(--y) * 1.5 * var(--u));
+  background:linear-gradient(135deg,#fff,var(--star) 60%);animation:fx-petale calc(var(--fx-cycle) * var(--k) * 2.2) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2.2)}
+.fx [data-bg="petales"] .fa-stars i:nth-child(n+31){display:none}
+@keyframes fx-petale{0%{opacity:0;transform:translate(0,calc(-60 * var(--u))) rotate(0) rotateY(0)}12%{opacity:.9}35%{transform:translate(calc(14 * var(--u)),calc(-10 * var(--u))) rotate(60deg) rotateY(180deg)}65%{transform:translate(calc(-12 * var(--u)),calc(40 * var(--u))) rotate(140deg) rotateY(360deg)}100%{opacity:0;transform:translate(calc(6 * var(--u)),calc(90 * var(--u))) rotate(220deg) rotateY(540deg)}}
+/* Lanternes qui s’envolent : petites lanternes chaudes et lumineuses qui montent lentement en vacillant */
+.fx [data-bg="lanternes"] .fa-stars{display:block}
+.fx [data-bg="lanternes"] .fa-stars i{clip-path:none;width:calc((7 + var(--s) * .8) * var(--u));aspect-ratio:.78;border-radius:40% 40% 30% 30%/30% 30% 50% 50%;top:calc((180 + var(--y) * .95) * var(--u));
+  background:radial-gradient(70% 60% at 50% 70%,#FFF4CC,#FFB54A 55%,#E8602C);box-shadow:0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgb(255 170 70/.55);
+  animation:fx-lanterne calc(var(--fx-cycle) * var(--k) * 3) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -3)}
+.fx .r-gold [data-bg="lanternes"] .fa-stars i{background:radial-gradient(70% 60% at 50% 70%,#fff,var(--gold-300) 55%,var(--gold-500));box-shadow:0 0 calc(10 * var(--u)) calc(2 * var(--u)) rgb(255 210 120/.5)}
+.fx [data-bg="lanternes"] .fa-stars i:nth-child(n+17){display:none}
+@keyframes fx-lanterne{0%{opacity:0;transform:translate(0,calc(40 * var(--u))) rotate(-4deg)}15%{opacity:1}40%{opacity:.8;transform:translate(calc(6 * var(--u)),calc(-60 * var(--u))) rotate(4deg)}55%{opacity:1}100%{opacity:0;transform:translate(calc(-4 * var(--u)),calc(-200 * var(--u))) rotate(-3deg);scale:.7}}
+/* Spirale : bras lumineux qui tournent depuis le portrait */
+.fx .fa-layer[data-bg="spirale"] .fa-pat{background:repeating-conic-gradient(from 0deg at 50% 42%,rgb(var(--f-pat)/.4) 0 10deg,transparent 10deg 45deg);
+  -webkit-mask:repeating-radial-gradient(circle at 50% 42%,#000 0 calc(10 * var(--u)),transparent calc(10 * var(--u)) calc(20 * var(--u)));mask:repeating-radial-gradient(circle at 50% 42%,#000 0 calc(10 * var(--u)),transparent calc(10 * var(--u)) calc(20 * var(--u)));
+  animation:fx-spin calc(var(--fx-cycle) * 2) linear infinite}
+/* Radar : un faisceau qui balaie la carte en tournant autour du portrait, avec des cercles fins */
+.fx .fa-layer[data-bg="radar"] .fa-pat{background:conic-gradient(from 0deg at 50% 42%,rgb(var(--f-pat)/.55),transparent 60deg),repeating-radial-gradient(circle at 50% 42%,transparent 0 calc(29 * var(--u)),rgb(var(--f-pat)/.3) calc(29 * var(--u)) calc(30 * var(--u)));
+  animation:fx-spin calc(var(--fx-cycle) * .8) linear infinite}
+/* Braises qui montent : points orangés qui s’élèvent en clignotant (dorés sur l’or) */
+.fx [data-bg="braises"] .fa-stars{display:block}
+.fx [data-bg="braises"] .fa-stars i{top:calc((300 + var(--y) * .55) * var(--u));clip-path:none;border-radius:50%;width:calc((2 + var(--s) * .4) * var(--u));
+  background:radial-gradient(circle,#FFE6A8 0 25%,#FF8A3D 50%,transparent 75%);box-shadow:0 0 calc(5 * var(--u)) #FF7A2E;
+  animation:fx-braise calc(var(--fx-cycle) * var(--k) * 1.3) ease-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.3)}
+.fx .r-gold [data-bg="braises"] .fa-stars i{background:radial-gradient(circle,#fff 0 25%,var(--gold-300) 50%,transparent 75%);box-shadow:0 0 calc(5 * var(--u)) var(--gold-500)}
+@keyframes fx-braise{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}40%{opacity:.5}55%{opacity:1}100%{opacity:0;transform:translate(calc(8 * var(--u)),calc(-160 * var(--u)))}}
+/* Pixels qui clignotent : petits carrés posés sur une grille qui s’allument au hasard */
+.fx [data-bg="pixels-clignotants"] .fa-stars{display:block}
+.fx [data-bg="pixels-clignotants"] .fa-stars i{left:calc(round(var(--x) * var(--u), calc(10 * var(--u))));top:calc(round(var(--y) * 1.45 * var(--u), calc(10 * var(--u))));width:calc(7 * var(--u));border-radius:calc(1 * var(--u));clip-path:none;
+  background:var(--star);animation:fx-pixel calc(var(--fx-cycle) * var(--k) * .7) steps(1) infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -.7)}
+@keyframes fx-pixel{0%,60%,100%{opacity:0}20%{opacity:.9}40%{opacity:.35}}
+/* Kaléidoscope : éventail de couleurs qui tourne doucement autour du portrait */
+.fx .fa-layer[data-bg="kaleidoscope"] .fa-pat{background:repeating-conic-gradient(from 0deg at 50% 42%,hsl(350 90% 70%/.35) 0 15deg,hsl(45 95% 65%/.3) 15deg 30deg,hsl(190 90% 65%/.35) 30deg 45deg,hsl(265 85% 72%/.3) 45deg 60deg);
+  -webkit-mask:radial-gradient(circle at 50% 42%,transparent 12%,#000 30%,rgb(0 0 0/.5) 80%);mask:radial-gradient(circle at 50% 42%,transparent 12%,#000 30%,rgb(0 0 0/.5) 80%);
+  animation:fx-spin calc(var(--fx-cycle) * 3) linear infinite;mix-blend-mode:screen}
+/* Orbites : trois anneaux inclinés autour de la tête (24 % de la hauteur depuis le 17/11/2026, 42 % avant), chacun avec sa petite planète qui tourne */
+.fx [data-bg="orbites"] .fa-stars{display:block}
+.fx [data-bg="orbites"] .fa-stars i{display:none}
+.fx [data-bg="orbites"] .fa-stars i:nth-child(-n+3){display:block;left:50%;top:24%;width:calc(150 * var(--u));aspect-ratio:2.6;border-radius:50%;clip-path:none;opacity:.9;
+  background:none;box-shadow:inset 0 0 0 calc(.8 * var(--u)) rgb(var(--f-pat)/.45);rotate:-14deg;animation:none}
+.fx [data-bg="orbites"] .fa-stars i:nth-child(2){width:calc(210 * var(--u));rotate:10deg}
+.fx [data-bg="orbites"] .fa-stars i:nth-child(3){width:calc(270 * var(--u));rotate:-4deg}
+.fx [data-bg="orbites"] .fa-stars i:nth-child(-n+3)::after{content:"";position:absolute;width:calc(8 * var(--u));aspect-ratio:1;border-radius:50%;left:50%;top:50%;margin:calc(-4 * var(--u));
+  background:radial-gradient(circle,#fff 0 30%,var(--star) 60%,transparent 75%);box-shadow:0 0 calc(6 * var(--u)) var(--star);
+  offset-path:ellipse(50% 50% at 50% 50%);offset-distance:0%;animation:fx-orbite calc(var(--fx-cycle) * (1 + var(--k))) linear infinite}
+@keyframes fx-orbite{to{offset-distance:100%}}
+/* Cœurs qui montent : petits cœurs qui remontent en se balançant */
+.fx [data-bg="coeurs"] .fa-stars{display:block}
+.fx [data-bg="coeurs"] .fa-stars i{border-radius:0;clip-path:none;width:calc((5 + var(--s) * .6) * var(--u));background:var(--star);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-coeur calc(var(--fx-cycle) * var(--k) * 1.6) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.6)}
+.fx [data-bg="coeurs"] .fa-stars i:nth-child(n+41){display:none}   /* 40 cœurs (24 avant le 17/11/2026) */
+@keyframes fx-coeur{0%{opacity:0;transform:translate(0,calc(40 * var(--u))) rotate(-10deg)}20%{opacity:.85}50%{transform:translate(calc(6 * var(--u)),0) rotate(10deg)}100%{opacity:0;transform:translate(calc(-4 * var(--u)),calc(-70 * var(--u))) rotate(-6deg)}}
+/* Rubans de lumière : larges bandes claires en diagonale qui glissent en continu */
+.fx .fa-layer[data-bg="rubans"] .fa-pat{background:repeating-linear-gradient(115deg,transparent 0 calc(22 * var(--u)),rgb(var(--f-pat)/.32) calc(30 * var(--u)),rgb(var(--f-pat)/.5) calc(34 * var(--u)),rgb(var(--f-pat)/.32) calc(38 * var(--u)),transparent calc(46 * var(--u)) calc(70 * var(--u)));
+  animation:fx-rubans var(--fx-cycle) linear infinite}
+/* Un pas = une période horizontale des bandes (70 / sin 115°), et .fa-pat déborde de 30 % de chaque côté : le calque glisse par
+   transform sans laisser de bord à découvert (l’ancien background-position redessinait le dégradé à chaque image) */
+@keyframes fx-rubans{to{transform:translateX(calc(77.2 * var(--u)))}}
+/* 4ᵉ série (03/12/2026, Adrien) : papillons, notes de musique, bulletins, couronne d’étoiles, boule à facettes */
+/* Papillons : vol en zigzag vers le haut, ailes qui battent (deux animations : le trajet sur transform, le battement sur scale) */
+.fx [data-bg="papillons"] .fa-stars{display:block}
+.fx [data-bg="papillons"] .fa-stars i{border-radius:0;clip-path:none;width:calc((13 + var(--s) * 1) * var(--u));top:calc((40 + var(--y) * 1.3) * var(--u));background:var(--star);opacity:0;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 10.5C10 5 4.5 2.5 2.6 4.4 1 6 2.5 10.6 7.5 12 3.5 13 3 16.5 4.8 18.3 6.8 20.2 10.5 17 12 13.5 13.5 17 17.2 20.2 19.2 18.3 21 16.5 20.5 13 16.5 12 21.5 10.6 23 6 21.4 4.4 19.5 2.5 14 5 12 10.5z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 10.5C10 5 4.5 2.5 2.6 4.4 1 6 2.5 10.6 7.5 12 3.5 13 3 16.5 4.8 18.3 6.8 20.2 10.5 17 12 13.5 13.5 17 17.2 20.2 19.2 18.3 21 16.5 20.5 13 16.5 12 21.5 10.6 23 6 21.4 4.4 19.5 2.5 14 5 12 10.5z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-papillon calc(var(--fx-cycle) * var(--k) * 2.4) ease-in-out infinite,fx-battement calc(.22s + var(--k) * .12s) ease-in-out infinite alternate;
+  animation-delay:calc(var(--d) * var(--fx-cycle) * -2.4),0s}
+.fx [data-bg="papillons"] .fa-stars i:nth-child(n+19){display:none}   /* 18 papillons */
+@keyframes fx-papillon{0%{opacity:0;transform:translate(0,calc(30 * var(--u))) rotate(-12deg)}15%{opacity:.9}35%{transform:translate(calc(22 * var(--u)),calc(-25 * var(--u))) rotate(14deg)}60%{transform:translate(calc(-16 * var(--u)),calc(-70 * var(--u))) rotate(-16deg)}85%{opacity:.8}100%{opacity:0;transform:translate(calc(10 * var(--u)),calc(-130 * var(--u))) rotate(10deg)}}
+@keyframes fx-battement{from{scale:1 1}to{scale:.3 1}}
+/* Notes de musique ♫ : doubles croches qui montent en se balançant */
+.fx [data-bg="notes"] .fa-stars{display:block}
+.fx [data-bg="notes"] .fa-stars i{border-radius:0;clip-path:none;width:calc((11 + var(--s) * .9) * var(--u));top:calc((60 + var(--y) * 1.25) * var(--u));background:var(--star);opacity:0;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4.5 21 2v13.2a3.2 3.2 0 1 1-2-3V6.4l-9 1.8v9.6a3.2 3.2 0 1 1-2-3z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 4.5 21 2v13.2a3.2 3.2 0 1 1-2-3V6.4l-9 1.8v9.6a3.2 3.2 0 1 1-2-3z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-note calc(var(--fx-cycle) * var(--k) * 1.8) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.8)}
+.fx [data-bg="notes"] .fa-stars i:nth-child(n+25){display:none}   /* 24 notes */
+@keyframes fx-note{0%{opacity:0;transform:translate(0,calc(30 * var(--u))) rotate(-14deg)}20%{opacity:.9}50%{transform:translate(calc(9 * var(--u)),calc(-30 * var(--u))) rotate(12deg)}80%{opacity:.7}100%{opacity:0;transform:translate(calc(-6 * var(--u)),calc(-95 * var(--u))) rotate(-8deg)}}
+/* Bulletins qui tombent : petits bulletins de vote (papier ligné) qui descendent en virevoltant */
+.fx [data-bg="bulletins"] .fa-stars{display:block}
+.fx [data-bg="bulletins"] .fa-stars i{border-radius:calc(.6 * var(--u));clip-path:none;width:calc((6 + var(--s) * .5) * var(--u));aspect-ratio:.72;opacity:0;
+  background:linear-gradient(transparent 28%,rgb(0 0 0/.18) 28% 34%,transparent 34% 50%,rgb(0 0 0/.18) 50% 56%,transparent 56% 72%,rgb(0 0 0/.18) 72% 78%,transparent 78%) 50% 0/62% 100% no-repeat,var(--star);
+  animation:fx-bulletin calc(var(--fx-cycle) * var(--k) * 2.2) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2.2)}
+.fx [data-bg="bulletins"] .fa-stars i:nth-child(n+29){display:none}   /* 28 bulletins */
+@keyframes fx-bulletin{0%{opacity:0;transform:translate(0,calc(-70 * var(--u))) rotate(0) rotateX(0)}10%{opacity:.85}30%{transform:translate(calc(10 * var(--u)),calc(-20 * var(--u))) rotate(50deg) rotateX(180deg)}60%{transform:translate(calc(-8 * var(--u)),calc(40 * var(--u))) rotate(110deg) rotateX(360deg)}90%{opacity:.7}100%{opacity:0;transform:translate(calc(4 * var(--u)),calc(100 * var(--u))) rotate(170deg) rotateX(540deg)}}
+/* Couronne d’étoiles ★ : 12 étoiles à cinq branches en cercle autour de la tête, qui tournent lentement et scintillent */
+.fx [data-bg="couronne"] .fa-stars{display:block}
+.fx [data-bg="couronne"] .fa-stars i{display:none}
+.fx [data-bg="couronne"] .fa-stars i:nth-child(-n+12){display:block;left:50%;top:26%;width:calc(13 * var(--u));border-radius:0;opacity:.9;background:radial-gradient(circle,#fff 0 20%,var(--star) 55%);
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 calc(3 * var(--u)) var(--star));
+  transform:rotate(var(--a)) translateY(calc(-108 * var(--u)));
+  animation:fx-couronne calc(var(--fx-cycle) * 4) linear infinite,fx-star calc(var(--fx-cycle) * var(--k)) ease-in-out infinite;animation-delay:0s,calc(var(--d) * var(--fx-cycle) * -1)}
+.fx [data-bg="couronne"] .fa-stars i:nth-child(1){--a:0deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(2){--a:30deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(3){--a:60deg}
+.fx [data-bg="couronne"] .fa-stars i:nth-child(4){--a:90deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(5){--a:120deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(6){--a:150deg}
+.fx [data-bg="couronne"] .fa-stars i:nth-child(7){--a:180deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(8){--a:210deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(9){--a:240deg}
+.fx [data-bg="couronne"] .fa-stars i:nth-child(10){--a:270deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(11){--a:300deg}.fx [data-bg="couronne"] .fa-stars i:nth-child(12){--a:330deg}
+@keyframes fx-couronne{from{transform:rotate(var(--a)) translateY(calc(-108 * var(--u)))}to{transform:rotate(calc(var(--a) + 360deg)) translateY(calc(-108 * var(--u)))}}
+/* Boule à facettes : halo en haut de la carte et petits reflets carrés qui glissent d’un bord à l’autre en clignotant */
+.fx .fa-layer[data-bg="disco"] .fa-pat{background:radial-gradient(28% 20% at 50% 32%,rgb(var(--f-pat)/.22),transparent 70%)}
+.fx [data-bg="disco"] .fa-stars{display:block}
+.fx [data-bg="disco"] .fa-stars i{left:50%;top:calc((20 + var(--y) * 1.45) * var(--u));width:calc((3.5 + var(--s) * .45) * var(--u));border-radius:calc(.5 * var(--u));clip-path:none;rotate:45deg;opacity:0;
+  background:var(--star);box-shadow:0 0 calc(3 * var(--u)) var(--star);
+  animation:fx-disco calc(var(--fx-cycle) * var(--k) * 1.4) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1.4)}
+@keyframes fx-disco{0%{opacity:0;transform:translateX(calc(-170 * var(--u)))}12%{opacity:.9}30%{opacity:.25}45%{opacity:.95}70%{opacity:.35}88%{opacity:.9}100%{opacity:0;transform:translateX(calc(170 * var(--u)))}}
+/* 10/12/2026 (Adrien) : pour Jean Lassalle, à la place de « Marche » (empreintes de pas, refusées) — deux effets de montagne
+   Edelweiss : la fleur étoilée des montagnes, qui tombe en tournant doucement (cœur doré, pétales de la couleur des particules) */
+.fx [data-bg="edelweiss"] .fa-stars{display:block}
+.fx [data-bg="edelweiss"] .fa-stars i{border-radius:0;clip-path:none;width:calc((8 + var(--s) * .9) * var(--u));top:calc(var(--y) * 1.5 * var(--u));
+  background:radial-gradient(circle,#FFE7A3 0 13%,#F3C95A 18%,var(--star) 26%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23000'%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(60 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(120 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(180 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(240 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(300 12 12)'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23000'%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(60 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(120 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(180 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(240 12 12)'/%3E%3Cellipse cx='12' cy='5.6' rx='2.4' ry='5.2' transform='rotate(300 12 12)'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-edelweiss calc(var(--fx-cycle) * var(--k) * 2.4) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2.4)}
+.fx [data-bg="edelweiss"] .fa-stars i:nth-child(n+25){display:none}
+@keyframes fx-edelweiss{0%{opacity:0;transform:translate(0,calc(-60 * var(--u))) rotate(0)}12%{opacity:.9}40%{transform:translate(calc(10 * var(--u)),calc(-6 * var(--u))) rotate(50deg)}70%{transform:translate(calc(-8 * var(--u)),calc(40 * var(--u))) rotate(100deg)}100%{opacity:0;transform:translate(calc(4 * var(--u)),calc(90 * var(--u))) rotate(150deg)}}
+/* Rapaces qui planent : silhouettes d’aigles qui traversent le haut de la carte en planant, ailes qui s’inclinent dans les virages */
+.fx [data-bg="rapaces"] .fa-stars{display:block}
+.fx [data-bg="rapaces"] .fa-stars i{border-radius:0;clip-path:none;left:50%;width:calc((22 + var(--s) * 1.6) * var(--u));aspect-ratio:40/14;top:calc((30 + var(--y) * .7) * var(--u));opacity:0;
+  background:var(--star);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14'%3E%3Cpath d='M0 7C5 2.5 11 2 15.5 5.5L18 4.4 20 2.6 22 4.4 24.5 5.5C29 2 35 2.5 40 7 34 5.8 28.5 6.6 24 9.6L21.2 10.4 20 13 18.8 10.4 16 9.6C11.5 6.6 6 5.8 0 7Z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 14'%3E%3Cpath d='M0 7C5 2.5 11 2 15.5 5.5L18 4.4 20 2.6 22 4.4 24.5 5.5C29 2 35 2.5 40 7 34 5.8 28.5 6.6 24 9.6L21.2 10.4 20 13 18.8 10.4 16 9.6C11.5 6.6 6 5.8 0 7Z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-rapace calc(var(--fx-cycle) * var(--k) * 4) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -4)}
+.fx [data-bg="rapaces"] .fa-stars i:nth-child(even){animation-direction:reverse}
+.fx [data-bg="rapaces"] .fa-stars i:nth-child(n+8){display:none}
+@keyframes fx-rapace{0%{opacity:0;transform:translate(calc(-190 * var(--u)),calc(8 * var(--u))) rotate(6deg)}12%{opacity:.85}30%{transform:translate(calc(-90 * var(--u)),calc(-6 * var(--u))) rotate(-5deg)}55%{transform:translate(calc(10 * var(--u)),calc(6 * var(--u))) rotate(7deg) scale(.92)}80%{transform:translate(calc(110 * var(--u)),calc(-4 * var(--u))) rotate(-4deg)}88%{opacity:.85}100%{opacity:0;transform:translate(calc(190 * var(--u)),calc(4 * var(--u))) rotate(3deg)}}
+/* Animation du fond, au choix (data-anim) ; --fx-cycle est posé sur chaque calque (vitesse propre, labo du 13/11/2026) */
+/* Dérive lente : mouvement dans le temps (et non plus selon l’inclinaison), pour suivre la vitesse réglée sur le calque (13/11/2026) */
+.fx [data-anim="derive"] :is(.fa-pat,.fa-stars){animation:fx-derive calc(var(--fx-cycle) * 2) ease-in-out infinite alternate}
+@keyframes fx-derive{from{rotate:-6deg;translate:0 calc(-5 * var(--u))}to{rotate:6deg;translate:0 calc(5 * var(--u))}}
+.fx [data-anim="respiration"] :is(.fa-pat,.fa-stars){animation:fx-breathe calc(var(--fx-cycle) / 2) ease-in-out infinite alternate}
+.fx [data-anim="rotation"] :is(.fa-pat,.fa-stars){animation:fx-spin calc(var(--fx-cycle) * 6) linear infinite}
+@keyframes fx-spin{to{rotate:360deg}}
+.fx [data-anim="flottement"] :is(.fa-pat,.fa-stars){animation:fx-float var(--fx-cycle) ease-in-out infinite alternate}
+@keyframes fx-float{from{translate:0 calc(-7 * var(--u))}to{translate:0 calc(7 * var(--u))}}
+@keyframes fx-breathe{from{opacity:.35;scale:.97}to{opacity:1;scale:1.04}}
+.fx .fa-layer[data-anim="balayage"]{
+  -webkit-mask:linear-gradient(105deg,rgb(0 0 0/.25) 35%,#000 50%,rgb(0 0 0/.25) 65%) 100% 0/300% 100% no-repeat;
+  mask:linear-gradient(105deg,rgb(0 0 0/.25) 35%,#000 50%,rgb(0 0 0/.25) 65%) 100% 0/300% 100% no-repeat;
+  animation:fx-mask-sweep var(--fx-cycle) ease-in-out infinite}
+/* 06/12/2026 : le masque qui glisse ne se compose pas ; sans calque à eux, le motif et les particules (rayons en dégradé
+   conique des lignes de vitesse) étaient redessinés à chaque image — or d’Arthaud à 26 images/s dans WebKit, 61 avec */
+.fx .fa-layer[data-anim="balayage"] :is(.fa-pat,.fa-stars){will-change:transform}
+@keyframes fx-mask-sweep{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+
+/* Haut de carte plus sombre pour que le nom reste lisible sur les couleurs claires */
+.fx .card:is(.r-full,.r-gold) .shade{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 75%,transparent) 0%,color-mix(in srgb,var(--ink) 30%,transparent) 16%,transparent 28%,transparent 44%,color-mix(in srgb,var(--ink) 80%,transparent) 64%,color-mix(in srgb,var(--ink) 95%,transparent) 100%)}
+/* Portrait : mat, détaché du fond par une ombre portée, légèrement en avant (parallaxe inverse, réglée par --pdepth) */
+.fx .fa-portrait{left:50%;top:calc(30 * var(--u));width:calc(320 * var(--u));max-width:none;height:auto;
+  translate:calc(-50% - (var(--mx) - 50%) * .02 * var(--pdepth)) calc((50% - var(--my)) * .02 * var(--pdepth));
+  filter:drop-shadow(0 calc(4 * var(--u)) calc(18 * var(--u)) color-mix(in srgb,var(--ink) calc(var(--halo) * 100%),transparent));
+  -webkit-mask:linear-gradient(180deg,#000 72%,transparent 97%);mask:linear-gradient(180deg,#000 72%,transparent 97%)}
+/* Fond fourni (data/photos.js) : plein cadre ; portrait au format de la carte (5:8) : posé plein cadre */
+.fx .card .fa-bg.has-img{background-position:center;background-size:cover;background-repeat:no-repeat}
+.fx .fa-portrait.plein{left:calc(-6 * var(--u));top:calc(-6 * var(--u));width:calc(312 * var(--u));height:calc(492 * var(--u));object-fit:cover;-webkit-mask:none;mask:none;
+  translate:calc((50% - var(--mx)) * .02 * var(--pdepth)) calc((50% - var(--my)) * .02 * var(--pdepth));
+  /* 30/11/2026 (Adrien) : un peu plus petit, ancré en bas, pour laisser lire le poste sous le nom — « Taille du portrait » dans le labo */
+  scale:var(--p-scale,1);transform-origin:50% 100%}
+.fx .card.r-full{--p-scale:var(--f-pscale)}
+.fx .card.r-gold{--p-scale:var(--o-pscale)}
+.fx .r-full .sheen{opacity:var(--f-glare);mix-blend-mode:soft-light;filter:none;
+  background:linear-gradient(115deg,transparent 36%,#fff 50%,transparent 64%) no-repeat;background-size:250% 250%;background-position:var(--mx) var(--my)}
+/* ───── Bandeau (naissance · logo · candidatures) en full art et or ───── */
+.fx .card:is(.r-full,.r-gold){--tile-ring:rgb(255 255 255/.22)}
+.fx .card.r-gold{--tile-ring:transparent}
+/* Verre sombre : noir transparent + flou d’arrière-plan (Figma : black/alpha + Background blur) */
+/* Les 3 mesures aussi : verre sombre, lisible sur la photo (Figma : card/cell/key-proposal glass=dark) */
+.fx .card:is(.r-full,.r-gold) :is(.c-data,.c-body li){background:rgb(0 0 0/var(--tile-op));
+  box-shadow:inset 0 0 0 1px var(--tile-ring),0 calc(4 * var(--u)) calc(14 * var(--u)) rgb(0 0 0/.3);
+  -webkit-backdrop-filter:blur(calc(var(--tile-blur) * var(--u)));backdrop-filter:blur(calc(var(--tile-blur) * var(--u)))}
+/* Mesures phares sur verre sombre : le liseré est la bordure, comptée dans la hauteur (Figma : key-proposal glass=dark, white/alpha-22) */
+.fx .card:is(.r-full,.r-gold) .c-body li{border-color:var(--tile-ring);box-shadow:none}
+
+/* ───── Point « candidature » : lisible même sur un fond rouge ou vert ───── */
+.fx .card[data-dot="cercle"] .c-data .dots i:last-child{box-shadow:0 0 0 calc(.5 * var(--u)) #fff}
+.fx .card[data-dot="blanc"] .c-data .dots i{background:rgb(255 255 255/.45)}
+.fx .card[data-dot="blanc"] .c-data .dots i:last-child{background:#fff}
+.fx .card[data-dot="or"] .c-data .dots i:last-child{background:var(--gold-300);box-shadow:0 0 0 calc(.8 * var(--u)) rgb(0 0 0/.35)}
+
+/* ───── Or : la photo reste naturelle ; cadre, liserés et chiffres en or métallique ───── */
+/* Pas de contour en plus autour de la carte : le cadre or suffit */
+.fx .card.r-gold::before{box-shadow:0 calc(8 * 100cqw / 300) calc(24 * 100cqw / 300) calc(-2 * 100cqw / 300) rgb(0 0 0/.45)}
+/* Teinte sombre neutre (bleu nuit) : la couleur du parti ne salit pas l’or */
+.fx .r-gold .face{--ink:color-mix(in srgb,var(--c) 10%,#060914)}
+/* Fond nuit, éclairci par --o-light (la lueur dorée derrière le portrait est retirée le 13/11/2026 : fond allégé) */
+.fx .r-gold .fa-bg{background:
+  radial-gradient(90% 60% at 50% 38%,color-mix(in srgb,var(--c) 12%,hsl(228 42% calc(13% + var(--o-light) * 20%))) 0%,color-mix(in srgb,var(--c) 8%,hsl(230 48% calc(7% + var(--o-light) * 8%))) 58%,#070913 100%)}
+/* Cadre : calque masqué par le SVG du cadre, l’or glisse avec l’inclinaison + un éclat qui passe à chaque cycle */
+.fx .r-gold .gild{display:block;inset:0;z-index:6;pointer-events:none;opacity:var(--gold-shine);
+  background:var(--gold-metal);background-size:250% 250%;
+  background-position:calc(var(--mx) + (var(--t) - .5) * var(--idle) * 30%) calc(var(--my) + (var(--t) - .5) * var(--idle) * 30%);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.fx .r-gold .gild::after{content:"";position:absolute;top:0;bottom:0;left:0;width:300%;background:linear-gradient(100deg,transparent 44%,rgb(255 255 255/.9) 50%,transparent 56%);
+  animation:fx-sweep var(--fx-cycle) ease-in-out infinite}
+/* Éclat qui passe (cadre de l’or, traits du dos) : une bande 3 fois plus large que la carte, déplacée par transform — même trajet que
+   l’ancien background-position 150 % → −50 %, mais tenu par le compositeur (06/12/2026 : le dégradé était redessiné à chaque image
+   à travers le masque SVG, le dos de carte coûtait cher pendant toute l’ouverture) */
+@keyframes fx-sweep{0%{transform:translateX(-100%)}40%,100%{transform:translateX(33.333%)}}
+/* Paillettes ✦ sur les ornements du cadre */
+.fx .r-gold .glints{display:block;inset:0;z-index:7;pointer-events:none;opacity:var(--gold-sparkle)}
+.glints i{position:absolute;left:calc(var(--x) * var(--u));top:calc(var(--y) * var(--u));width:calc(var(--s) * var(--u));aspect-ratio:1;translate:-50% -50%;
+  /* éclat doré (14/11/2026 : il était blanc) */
+  background:radial-gradient(circle,var(--gold-100) 0 12%,var(--gold-300) 30%,var(--gold-500) 52%,transparent 74%);
+  clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+  opacity:0;animation:fx-twinkle calc(var(--fx-cycle) * var(--k, 1)) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1)}
+@keyframes fx-twinkle{0%,55%,100%{opacity:0;scale:.2;rotate:0deg}70%{opacity:1;scale:1;rotate:45deg}85%{opacity:0;scale:.4;rotate:90deg}}
+/* Chiffres et nom en or */
+.fx .r-gold :is(.c-name b,.c-data .born b,.c-body li i){color:var(--gold-300);background:var(--gold-text);background-size:250% 250%;background-position:var(--mx) var(--my);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.fx .r-gold .c-name b{padding-right:calc(4 * var(--u))}
+.fx .r-gold .c-body li i{padding-inline:calc(2 * var(--u));margin-inline:calc(-2 * var(--u))}
+/* Liserés : bordure en dégradé or (anneau masqué) */
+.fx .r-gold .c-body li{position:relative;box-shadow:none}
+.fx .r-gold :is(.c-body li,.c-data)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:calc(1 * var(--u));pointer-events:none;
+  background:var(--gold-metal);background-size:300% 300%;background-position:var(--mx) var(--my);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.fx .r-gold .c-body h4::before,.fx .r-gold .c-body h4::after{background:var(--gold-300)}
+.fx .r-gold .c-foot{color:var(--gold-100)}
+.fx .r-gold .c-foot .gauge i{background:var(--gold-300)}
+/* Reflet sur la photo : blanc et discret, aucune teinte dorée */
+.fx .r-gold .sheen{opacity:var(--gold-glare);mix-blend-mode:soft-light;filter:none;
+  background:linear-gradient(115deg,transparent 36%,#fff 50%,transparent 64%) no-repeat;background-size:250% 250%;background-position:var(--mx) var(--my)}
+
+/* ───── Allègements (téléphones) ───── */
+/* Calques vides : jamais dessinés (second fond « Aucun » ; holo du fond, grain ou reflet réglés à 0 → data-off, posé par js/carte.js) */
+.fx .fa-layer[data-bg="aucun"],
+.fx .card[data-off~="foil"] .fa-bg::after,
+.fx .card[data-off~="grain"] .fa-grain,
+.fx .card[data-off~="pfoil"] .rfoil,
+.fx .card[data-off~="glare"] .sheen{display:none!important}
+/* Vignettes figées (.fige : grille de la collection, carrousel de la page programme, onboarding) : la carte au repos, sans animation ni flou d’arrière-plan ;
+   seule la carte ouverte en grand s’anime */
+.fx .fige .card,.fx .fige .card *,.fx .fige .card *::before,.fx .fige .card *::after{animation:none!important;transition:none!important}
+.fx .fige .card :is(.c-data,.c-body li){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.fx .fige .card:is(.r-full,.r-gold) :is(.c-data,.c-body li){background:rgb(0 0 0/calc(var(--tile-op) + .15))}
+/* Miniatures de la Collection (et carte qui y monte à l’« Arrivée ») : sans l’ombre floutée des portraits. Réduite au quart,
+   elle ne se voyait presque plus, mais chaque ombre est un calque flouté de plus à dessiner à chaque défilement (04/12/2026) */
+.fx :is(.slot.fige,.op-vol) .card :is(.c-pic .clip img,.fa-portrait){filter:none!important}
+/* Carte sortie de l’écran (.hors, posé par js/carte.js) : animations en pause */
+.fx .card.hors,.fx .card.hors *,.fx .card.hors *::before,.fx .card.hors *::after{animation-play-state:paused!important}
+/* Cartes du dessous de la pile, après l’ouverture d’un booster (.dessous, posé par js/ecrans/agora.js) : en pause aussi */
+.fx .card.dessous,.fx .card.dessous *,.fx .card.dessous *::before,.fx .card.dessous *::after{animation-play-state:paused!important}
+
+/* ───── Dos de carte : reflet holographique sur les traits (Figma : card/component/card-back, traits en gradient/holo) ─────
+   Calque masqué par les traits seuls (assets/cartes/dos-traits.svg, posé par dosCarteHTML dans data/boosters.js) :
+   le dégradé --holo glisse avec l’inclinaison (--mx, --my) et un éclat blanc parcourt les traits à chaque cycle */
+.cback-holo{position:absolute;inset:0;pointer-events:none;display:none}
+.fx .cback-holo{display:block;opacity:.95;mix-blend-mode:screen;
+  background:var(--holo);background-size:260% 260%;
+  background-position:calc(100% - var(--mx)) calc(100% - var(--my));
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.fx .cback-holo::after{content:"";position:absolute;top:0;bottom:0;left:0;width:300%;
+  background:linear-gradient(115deg,transparent 42%,rgb(255 255 255/.95) 50%,transparent 58%);
+  animation:fx-sweep var(--fx-cycle) ease-in-out infinite}
