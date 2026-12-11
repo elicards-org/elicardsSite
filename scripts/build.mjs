@@ -660,7 +660,8 @@ if (POLLS.polls?.length) pages.push(page({
 
 /* ───── Presse ───── */
 const pressCrumbs = [["Accueil", "/"], ["Presse", "/presse/"]];
-const SHOTS = [["ouvrir-un-booster", "Ouvrir un booster"], ["la-collection", "La collection"], ["les-programmes", "Les programmes"], ["le-quiz", "Le quiz"], ["chaque-jour", "Chaque jour"], ["la-marque", "La marque"]];
+// Visuels 1080 × 1920 (Figma _marketing › Story), dans l’ordre de la story
+const SHOTS = [["c-est-quoi-elicards", "C’est quoi Elicards&#8239;?"], ["ouvrir-un-booster", "Ouvrir un booster"], ["la-collection", "La collection"], ["les-programmes", "Les programmes"], ["le-quiz", "Le quiz"], ["les-sondages", "Les sondages"], ["telecharger-elicards", "Télécharger l’app"]];
 // Kit presse : les captures, l’icône et le logo dans un ZIP (refait seulement quand une image change)
 const kit = "assets/presse/elicards-kit-presse.zip";
 const kitFiles = [...SHOTS.map(([s]) => `assets/presse/elicards-${s}.png`), "assets/marque/app-icon.png", "assets/marque/elicards.svg"];
@@ -693,8 +694,8 @@ pages.push(page({
   <div class="wrap press">
     <section><header class="row-head"><h2>Elicards en trois lignes</h2><p class="muted">À reprendre tel quel.</p></header>
       <p class="press-pitch">Elicards est une app gratuite de cartes à collectionner sur la présidentielle 2027. Chaque jour, on ouvre un booster, on tire l’un des ${N} candidats et on lit ses 10 mesures sourcées, sa biographie et ses éventuelles condamnations. Un quiz demande ensuite « Qui défend cette mesure&#8239;? », sans nom ni parti : on découvre souvent qu’on se trompe de candidat.</p></section>
-    <section><header class="row-head"><h2>Captures d’écran</h2><p class="muted">PNG 1320 × 2868 (format App Store), libres de droits pour parler d’Elicards.</p></header>
-      <ul class="shots">${SHOTS.map(([s, l]) => `<li><img src="/assets/presse/${s}.webp" alt="Capture : ${l}" width="600" height="1304" loading="lazy"><b>${l}</b><a href="/assets/presse/elicards-${s}.png" download>Télécharger</a></li>`).join("")}</ul></section>
+    <section><header class="row-head"><h2>Visuels</h2><p class="muted">PNG 1080 × 1920 (format story), libres de droits pour parler d’Elicards.</p></header>
+      <ul class="shots">${SHOTS.map(([s, l]) => `<li><img src="/assets/presse/${s}.webp" alt="Visuel : ${l}" width="360" height="640" loading="lazy"><b>${l}</b><a href="/assets/presse/elicards-${s}.png" download>Télécharger</a></li>`).join("")}</ul></section>
     <section><h2>Logo et couleurs</h2>
       <div class="brand-row"><div class="brand-night">${logo(true)}</div><img class="brand-icon" src="/assets/marque/app-icon.webp" alt="Icône de l’app Elicards" width="120" height="120" loading="lazy"></div>
       <ul class="swatches">${COLORS.map(([n, h]) => `<li><i style="background:${h}"></i><span><b>${n}</b><small>${h}</small></span></li>`).join("")}</ul>
