@@ -191,7 +191,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 }
 
 /* Quiz (aperçu sur l’accueil et page /quiz/) */
-.quiz-card{display:block;padding:24px;border-radius:var(--radius-xl);background:var(--night);color:#fff;box-shadow:0 24px 48px -16px rgba(7,14,54,.45);text-decoration:none}
+.quiz-card{display:block;min-height:440px;padding:24px;border-radius:var(--radius-xl);background:var(--night);color:#fff;box-shadow:0 24px 48px -16px rgba(7,14,54,.45);text-decoration:none}
 /* Visuel du quiz sur l’accueil (image de l’app, pas un quiz jouable) */
 .quiz-visual{display:flex;justify-content:center}
 .quiz-visual img{display:block;width:min(100%,300px);height:auto}
@@ -253,7 +253,7 @@ button.qz-opt:hover:not(:disabled){background:rgba(255,255,255,.12);border-color
 .res-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .quiz-layout{display:grid;grid-template-columns:1fr 520px;align-items:center;gap:64px;min-height:520px}
 .hero-quiz{padding-bottom:80px}
-@media (max-width:900px){.quiz-layout{grid-template-columns:1fr;gap:28px;min-height:0}.qz-opts{grid-template-columns:1fr}.quiz-card{padding:20px}}
+@media (max-width:900px){.quiz-layout{grid-template-columns:1fr;gap:28px;min-height:0}.qz-opts{grid-template-columns:1fr}.quiz-card{padding:20px;min-height:600px}}
 
 /* Confiance */
 .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-bottom:40px}

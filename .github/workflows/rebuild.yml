@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: cwebp (portraits réduits des cartes)
+        run: sudo apt-get install -y -qq webp
       - run: node scripts/build.mjs
       - name: Publier si les pages ont changé
         run: |

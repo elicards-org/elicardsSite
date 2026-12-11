@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
@@ -88,7 +89,8 @@ const N = AZ.length;
 const nbMeasures = AZ.reduce((n, c) => n + c.ax.length, 0);
 const nbSources = new Set(AZ.flatMap(c => c.src.map(s => s[1]))).size;
 const isWithdrawn = c => c.s === "retrait";
-const portrait = id => cdnURL(photosOf(id).src);
+// photo ronde (sondages, quiz) : la miniature de assets/mini/avatars, sinon le portrait du CDN
+const portrait = id => MINI.get("avatar:" + cdnURL(photosOf(id).src)) || cdnURL(photosOf(id).src);
 
 // Icônes de l’app (Figma icon/component/*), et celles du site exportées de Figma (réseaux, croix)
 const SITE_ICONS = {
@@ -113,15 +115,73 @@ await Promise.all([...new Set(C.flatMap(c => Object.values(photosOf(c.id).logo |
   if (!vb) throw new Error(`Logo sans viewBox : ${p}`);
   logoRatio.set(p, +vb[1] / +vb[2]);
 }));
+/* ───── Portraits réduits (assets/mini) ─────
+   Les portraits du CDN font 900 × 600 (fenêtre) et 800 × 1280 (full art, or) pour des cartes affichées à 200 px :
+   une copie réduite par cwebp, refaite seulement quand l’original change (empreinte dans manifest.json).
+   Sans cwebp, ou si le CDN ne répond pas, la carte garde l’image du CDN. */
+const MINI = new Map();
+{
+  const srcs = new Set();
+  for (const c of C) for (const f of ["n", "h", "r", "f", "o"])
+    for (const m of appCardHTML(c, f).matchAll(/(?:\.\/)?assets\/((?:portraits|pleine-carte|or)\/[\w.-]+\.webp)/g)) srcs.add(m[1]);
+  const dir = path.join(ROOT, "assets/mini");
+  const manPath = path.join(dir, "manifest.json");
+  const man = fs.existsSync(manPath) ? JSON.parse(fs.readFileSync(manPath, "utf8")) : {};
+  let cwebp = true;
+  try { execFileSync("cwebp", ["-version"], { stdio: "ignore" }); } catch { cwebp = false; }
+  const next = {};
+  // 6 téléchargements à la fois, 3 essais chacun (tout lancer d’un coup faisait échouer le CDN)
+  for (const rel of [...srcs]) if (rel.startsWith("portraits/")) srcs.add("avatars/" + rel.slice(10));
+  const list = [...srcs];
+  const fetchBuf = async url => {
+    for (let i = 0; i < 3; i++) {
+      try { const r = await fetch(url); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch { /* essai suivant */ }
+      await new Promise(r => setTimeout(r, 500 * (i + 1)));
+    }
+    return null;
+  };
+  const one = async rel => {
+    const out = path.join(dir, rel);
+    const keep = () => { if (man[rel] && fs.existsSync(out)) { next[rel] = man[rel]; MINI.set((rel.startsWith("avatars/") ? "avatar:" + CDN + "assets/portraits/" + rel.slice(8) : CDN + "assets/" + rel), "/assets/mini/" + rel); } };
+    const avatar = rel.startsWith("avatars/");
+    const from = avatar ? "portraits/" + rel.slice(8) : rel;
+    const key = (avatar ? "avatar:" : "") + CDN + "assets/" + from;
+    const buf = await fetchBuf(CDN + "assets/" + from);
+    if (!buf) return keep();
+    const h = createHash("sha1").update(buf).digest("hex");
+    if (man[rel] !== h || !fs.existsSync(out)) {
+      if (!cwebp) return;
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      const tmp = out + ".src.webp";
+      fs.writeFileSync(tmp, buf);
+      try { execFileSync("cwebp", ["-quiet", "-q", "80", "-resize", avatar ? "180" : rel.startsWith("portraits/") ? "600" : "480", "0", tmp, "-o", out]); }
+      finally { fs.rmSync(tmp, { force: true }); }
+    }
+    next[rel] = h;
+    MINI.set(key, "/assets/mini/" + rel);
+  };
+  await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await one(list.shift()); }));
+  if (MINI.size < srcs.size) console.warn(`Portraits réduits : ${MINI.size} sur ${srcs.size} (les autres restent sur le CDN)`);
+  // copies d’images que plus aucune carte n’utilise : supprimées
+  for (const rel of Object.keys(man)) if (!next[rel]) fs.rmSync(path.join(dir, rel), { force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(manPath, JSON.stringify(Object.fromEntries(Object.entries(next).sort()), null, 1) + "\n");
+}
 // même calcul que logoFit (carte.js) : surface constante selon la forme du logo, 76 × 30 au plus
 const logoWidth = ar => Math.min(76, Math.sqrt(1664 * ar), 30 * ar).toFixed(1);
-function cardHTML(c, fin) {
+function cardHTML(c, fin, eager = false) {
   return appCardHTML(c, fin)
     .replace(/<img src="([^"]+)" alt="([^"]*)" onload="logoFit\(this\)">/g, (m, src, alt) =>
       `<img src="${src}" alt="${alt}" style="width:calc(${logoWidth(logoRatio.get(src) || 2)} * var(--u))">`)
     // la classe « plein » est déjà posée par l’app : pas de script dans la page (politique de sécurité sans script en ligne)
     .replace(/ onload="this\.classList\.toggle\('plein'[^"]*"/g, "")
     .replace(/(["'(])((?:\.\/)?assets\/)/g, (m, q, a) => q + CDN + a.replace("./", ""))
+    // portraits réduits (assets/mini) : les originaux font 900 à 1280 px pour une carte affichée à 200 px
+    .replace(/<img ([^>]*?)src="([^"]+)"/g, (m, before, src) => `<img ${before}src="${MINI.get(src) || src}"`)
+    // hors de l’écran au chargement : images chargées quand on s’en approche
+    .replace(/<img (?![^>]*loading=)/g, eager ? "<img " : '<img loading="lazy" decoding="async" ')
+    // surtitre « Son programme défend : » : paragraphe, pas un titre (ordre des titres de la page)
+    .replace(/<h4>([\s\S]*?)<\/h4>/g, '<p class="c-sur">$1</p>')
     .replace(/\n\s+/g, "\n");
 }
 
@@ -148,7 +208,7 @@ const write = (rel, content) => {
 const HEADER_CSS = "/* Généré par scripts/build.mjs depuis cdn.elicards.fr : ne pas modifier à la main */\n";
 write("assets/generated/tokens.css", HEADER_CSS + lightTokens.replace(/color-scheme:light;\s*\}\s*$/,
   `color-scheme:light;\n  ${Object.entries(rootVars).map(([k, v]) => `${k}:${v};`).join("\n  ")}\n}\n`));
-write("assets/generated/cartes.css", HEADER_CSS + cdnCss(cardCss) + "\n" + cdnCss(effetsCss));
+write("assets/generated/cartes.css", (HEADER_CSS + cdnCss(cardCss) + "\n" + cdnCss(effetsCss)).replace(/\.c-body h4\b/g, ".c-body .c-sur"));
 
 /* ───── Gabarit commun ───── */
 const playBtn = (label = "Jouer maintenant", cls = "btn btn-red") =>
@@ -157,7 +217,7 @@ const socialBtns = cls => `<ul class="${cls}" aria-label="Elicards sur les rése
   `<li><a href="${u}" target="_blank" rel="noopener" aria-label="${n} ${esc(h)}">${ico(k)}</a></li>`).join("")}</ul>`;
 // Adresse reconstituée dans la page par site.js (les robots qui collectent les emails ne la lisent pas)
 const mail = (user, label) => `<a class="mel" data-u="${user}" data-d="elicards.fr"${label ? " data-keep" : ""} href="/mentions-legales.html#contact">${label || `${user} (arobase) elicards.fr`}</a>`;
-const logo = (big = false) => `<span class="logo${big ? " logo-big" : ""}"><img class="logo-ico" src="/assets/marque/app-icon.webp" alt="" width="${big ? 72 : 32}" height="${big ? 72 : 32}"><img class="logo-txt" src="/assets/marque/elicards.svg" alt="Elicards"></span>`;
+const logo = (big = false) => `<span class="logo${big ? " logo-big" : ""}"><img class="logo-ico" src="/assets/marque/app-icon.webp" alt="" width="${big ? 72 : 32}" height="${big ? 72 : 32}"><img class="logo-txt" src="/assets/marque/elicards.svg" alt="Elicards" width="480" height="69"></span>`;
 const NAV = [["cartes", "/cartes/", "Les cartes"], ["quiz", "/quiz/", "Quiz"], ["sondages", "/sondages/", "Sondages"], ["methode", "/methode/", "Méthode"]];  // Presse : seulement dans le pied de page (Adrien, 11/12/2026)
 const header = cur => `<header class="top">
   <div class="wrap top-in">
@@ -238,7 +298,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta name="apple-itunes-app" content="app-id=6840070844">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-${cards ? `<link rel="preconnect" href="${new URL(CDN).origin}">\n` : ""}<link rel="stylesheet" href="/assets/generated/tokens.css">
+${cards ? `<link rel="preconnect" href="${new URL(CDN).origin}">\n` : ""}${scripts.includes("/assets/quiz.js") ? '<link rel="preconnect" href="https://europe-west1-elicards-60fd8.cloudfunctions.net" crossorigin>\n' : ""}<link rel="stylesheet" href="/assets/generated/tokens.css">
 ${cards ? '<link rel="stylesheet" href="/assets/generated/cartes.css">\n' : ""}<link rel="stylesheet" href="/assets/site.css">
 ${graph}
 </head>
@@ -307,7 +367,7 @@ pages.push(page({
       ${playBtn("Jouer maintenant", "btn btn-red btn-l")}
       <ul class="checks">${["Gratuit", "Sans publicité", "Pas rattaché à un parti"].map(t => `<li>${ico("valide")}${t}</li>`).join("")}</ul>
     </div>
-    <div class="hero-visual"><img src="/assets/visuels/hero.webp" alt="L’app Elicards sur iPhone : le booster Élysée 2027 à ouvrir, entre un sachet et un dos de carte" width="500" height="613" fetchpriority="high"></div>
+    <div class="hero-visual"><img src="/assets/visuels/hero.webp" srcset="/assets/visuels/hero-500.webp 500w, /assets/visuels/hero-750.webp 750w, /assets/visuels/hero.webp 1000w" sizes="(max-width: 640px) calc(100vw - 32px), 500px" alt="L’app Elicards sur iPhone : le booster Élysée 2027 à ouvrir, entre un sachet et un dos de carte" width="500" height="613" fetchpriority="high"></div>
   </div>
 </section>
 <section class="follow" aria-labelledby="follow-titre">
@@ -330,7 +390,7 @@ pages.push(page({
   <div class="wrap">
     <header class="sec-head sec-head-night"><h2 id="rar-titre">5 finitions par candidat, de la normale à l’or</h2>
       <p>Normale, holo, reverse holo, full art et or : améliore tes doubles pour monter de finition. Le tirage est le même pour tous les candidats : aucun n’est plus rare qu’un autre.</p></header>
-    <ul class="fan">${RARITIES.map(([id, f, l], i) => `<li class="fan-${i}"><a href="/programme/${id}/" class="fan-card" aria-label="${esc(byId[id].n)}, carte ${l.toLowerCase()} : lire son programme">${cardHTML(byId[id], f)}</a>
+    <ul class="fan">${RARITIES.map(([id, f, l], i) => `<li class="fan-${i}"><a href="/programme/${id}/" class="fan-card" aria-label="${esc(byId[id].n)}, carte ${l.toLowerCase()} : lire son programme"><span aria-hidden="true">${cardHTML(byId[id], f)}</span></a>
       <span class="op-rar" data-fin="${f}">${finIco(f)}${l}</span></li>`).join("")}</ul>
     <p class="center"><a class="btn btn-white" href="/cartes/">Voir toutes les cartes</a></p>
   </div>
@@ -394,7 +454,7 @@ pages.push(page({
   </div>
 </section>
 <section class="band band-page">
-  <div class="wrap"><ul class="deck">${AZ.map(c => `<li><a class="deck-card" href="/programme/${c.id}/">${cardHTML(c, "n")}
+  <div class="wrap"><ul class="deck">${AZ.map((c, i) => `<li><a class="deck-card" href="/programme/${c.id}/">${cardHTML(c, "n", i < 4)}
     <span class="deck-name">${esc(c.n)}</span></a>${isWithdrawn(c) ? `<small class="deck-note">${esc(statutCandidat(c).l)}</small>` : ""}</li>`).join("")}</ul></div>
 </section>`
 }));
@@ -472,7 +532,7 @@ for (const c of AZ) {
     body: `<section class="hero hero-prog" style="--c:${c.c}">
   <div class="wrap">${crumbs(list)}
     <div class="prog-head">
-      <div class="prog-card">${cardHTML(c, "n")}</div>
+      <div class="prog-card">${cardHTML(c, "n", true)}</div>
       <div class="prog-intro"><h1>${esc(c.n)} : son programme pour 2027</h1>
         <p class="lead">${intro.charAt(0).toUpperCase() + intro.slice(1)}</p>${axisHTML(c)}${playBtn("Jouer maintenant", "btn btn-red btn-l")}</div>
     </div>

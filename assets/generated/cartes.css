@@ -122,9 +122,9 @@ html.fx-lite .op-pack{filter:none}
 .c-body .foil{position:absolute;inset:0;display:none;opacity:.35}
 .r-reverse .c-body .foil{display:block}
 /* Surtitre en capitales (card/caption-strong), blanc à 90 %, et ses deux tirets blancs, avec l’ombre shadow/text-on-photo (0 · 2 · 3, noir 35 %) */
-.c-body h4{position:relative;margin:0;display:flex;align-items:center;gap:calc(4 * var(--u));font:var(--font-weight-bold) calc(8 * var(--u))/calc(12 * var(--u)) var(--font-text);letter-spacing:.05em;text-transform:uppercase;
+.c-body .c-sur{position:relative;margin:0;display:flex;align-items:center;gap:calc(4 * var(--u));font:var(--font-weight-bold) calc(8 * var(--u))/calc(12 * var(--u)) var(--font-text);letter-spacing:.05em;text-transform:uppercase;
   color:rgba(255,255,255,.9);text-shadow:0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.35)}
-.c-body h4::before,.c-body h4::after{content:"";width:calc(8 * var(--u));height:1px;background:#fff;box-shadow:0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.35)}
+.c-body .c-sur::before,.c-body .c-sur::after{content:"";width:calc(8 * var(--u));height:1px;background:#fff;box-shadow:0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.35)}
 .c-body ol{position:relative;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:calc(4 * var(--u))}
 /* Mesure phare (Figma : card/cell/key-proposal) : marges 6/8/6/12, 8 px entre numéro et titre, verre glass/card
    (le Glass de Figma n’a pas d’équivalent CSS : flou d’arrière-plan + reflet clair en haut à gauche) */
@@ -998,7 +998,7 @@ html.fx-lite .op-pack{filter:none}
   background:var(--gold-metal);background-size:300% 300%;background-position:var(--mx) var(--my);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.fx .r-gold .c-body h4::before,.fx .r-gold .c-body h4::after{background:var(--gold-300)}
+.fx .r-gold .c-body .c-sur::before,.fx .r-gold .c-body .c-sur::after{background:var(--gold-300)}
 .fx .r-gold .c-foot{color:var(--gold-100)}
 .fx .r-gold .c-foot .gauge i{background:var(--gold-300)}
 /* Reflet sur la photo : blanc et discret, aucune teinte dorée */
