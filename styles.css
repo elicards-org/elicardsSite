@@ -153,3 +153,11 @@ body.accueil .hero-grid{padding-block:32px}
 @media (prefers-reduced-motion:reduce){.jouer,.jouer svg{transition:none}}
 @media (max-width:560px){body.accueil .stage{max-width:min(300px,42svh)}body.accueil .hero-grid{padding-block:0 32px}.hero h1{margin-bottom:16px}.hero .lead{margin-bottom:24px}}
 @media (max-width:560px) and (max-height:700px){body.accueil .stage{max-width:30svh}.hero h1{font-size:32px}.top{padding-block:12px}.hero .lead{font-size:15px;line-height:22px;margin-bottom:16px}}
+/* Badge App Store (11/12/2026) : l’app est sur l’App Store depuis le 05/12/2026 ; badge officiel, même hauteur que « Jouer maintenant » */
+.store{display:inline-flex;border-radius:12px;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.store img{height:56px;width:auto}
+.store:hover{transform:translateY(-2px)}
+.store:active{transform:none}
+.hero .cta + .note{margin-top:16px;max-width:30em;font-size:14px;line-height:20px;color:var(--muted)}
+@media (max-width:860px){.hero .cta + .note{margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){.store{transition:none}}
