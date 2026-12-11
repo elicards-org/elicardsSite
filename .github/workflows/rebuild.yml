@@ -1,0 +1,29 @@
+# Refait les pages du site chaque matin depuis cdn.elicards.fr (mesures, biographies, justice, cartes),
+# et publie seulement si quelque chose a changé. Lancement à la main : onglet Actions › « Mettre à jour les pages ».
+name: Mettre à jour les pages
+on:
+  schedule:
+    - cron: "30 5 * * *"   # 6 h 30 ou 7 h 30, heure de Paris
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rebuild
+  cancel-in-progress: false
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build.mjs
+      - name: Publier si les pages ont changé
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "Rien de neuf"; exit 0; fi
+          git config user.name "elicards-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Pages mises à jour depuis cdn.elicards.fr"
+          git push
