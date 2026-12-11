@@ -71,6 +71,25 @@
     document.body.classList.add("cookies-ouvert");
   };
 
+  /* Évènement « JouerMaintenant » : un lien vers l’app (App Store ou app.elicards.fr) a été touché.
+     Envoyé seulement si le pixel est chargé, donc après « Accepter » et hors des pages programme.
+     destination = app_store · app_web ; emplacement = menu · barre (collée en bas) · bas (bloc de fin) · pied · page.
+     Un lien qui s’ouvre dans le même onglet attend l’envoi (350 ms au plus), sinon la navigation le couperait. */
+  document.addEventListener("click", e => {
+    if (!charge || !window.fbq || e.defaultPrevented) return;
+    const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+    if (!(a instanceof HTMLAnchorElement)) return;
+    const destination = a.hostname === "apps.apple.com" ? "app_store" : a.hostname === "app.elicards.fr" ? "app_web" : null;
+    if (!destination) return;
+    const emplacement = a.closest(".top") ? "menu" : a.closest(".sticky-play") ? "barre" : a.closest(".cta-dl") ? "bas" : a.closest(".foot") ? "pied" : "page";
+    window.fbq("trackCustom", "JouerMaintenant", { destination, emplacement });
+    const memeOnglet = a.target !== "_blank" && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+    if (memeOnglet) {
+      e.preventDefault();
+      setTimeout(() => { location.href = a.href; }, 350);
+    }
+  });
+
   document.addEventListener("click", e => {
     const a = e.target instanceof Element ? e.target.closest("[data-cookies]") : null;
     if (!a) return;
