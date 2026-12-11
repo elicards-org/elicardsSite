@@ -260,7 +260,7 @@ const footer = () => `<footer class="foot">
         <li><a href="https://fr.tipeee.com/elicards" target="_blank" rel="noopener">Soutenir le projet</a></li><li><a href="/presse/">Espace presse</a></li><li>${mail("contact", "Contact")}</li></ul></div>
       <div><p class="overline">Informations</p><ul>
         <li><a href="/mentions-legales.html">Mentions légales</a></li><li><a href="/confidentialite/">Confidentialité</a></li>
-        <li><a href="/conditions-utilisation/">Conditions d’utilisation</a></li><li><a href="/signaler-un-bug/">Signaler un bug</a></li></ul></div>
+        <li><a href="/conditions-utilisation/">Conditions d’utilisation</a></li><li><a href="/signaler-un-bug/">Signaler un bug</a></li><li><a href="/mentions-legales.html#donnees" data-cookies>Cookies</a></li></ul></div>
     </nav>
   </div>
   <div class="wrap foot-bottom"><p>© ${todayISO.slice(0, 4)} Elicards · Rattaché à aucun parti. Programmes reconstitués à partir de sources publiques.</p>
@@ -275,7 +275,7 @@ function page({ file, title, description, canonical, current, body, ld = [], car
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.elicards.fr; font-src 'self' https://cdn.elicards.fr; media-src 'self'; connect-src 'self' https://europe-west1-elicards-60fd8.cloudfunctions.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.elicards.fr https://www.facebook.com; font-src 'self' https://cdn.elicards.fr; media-src 'self'; connect-src 'self' https://europe-west1-elicards-60fd8.cloudfunctions.net https://www.facebook.com https://connect.facebook.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -312,6 +312,7 @@ ${cta ? downloadCTA() : ""}
 ${footer()}
 ${stickyBar()}
 <script src="/assets/site.js" defer></script>
+<script src="/assets/consent.js" defer></script>
 ${scripts.map(s => `<script src="${s}" defer></script>`).join("\n")}
 </body>
 </html>
@@ -796,8 +797,11 @@ pages.push(page({
   <p>Pages du site : GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
   <p>Images des cartes et des candidats : servies par cdn.elicards.fr, hébergé par Netlify, Inc., 512 2nd Street, Suite 200, San Francisco, CA 94107, États-Unis.</p>
   <p>Quiz : questions servies par Google Cloud (Firebase, région europe-west1, Belgique). Nom de domaine enregistré auprès d’OVH SAS, 2 rue Kellermann, 59100 Roubaix, France.</p>
-  <h2>Données personnelles</h2>
-  <p>Ce site ne dépose aucun cookie, ne mesure pas l’audience et ne contient aucun formulaire. Le quiz n’envoie que ta réponse, sans compte ni identifiant, et rien n’est enregistré.</p>
+  <h2 id="donnees">Données personnelles</h2>
+  <p>Ce site ne contient aucun formulaire. Le quiz n’envoie que ta réponse, sans compte ni identifiant, et rien n’est enregistré.</p>
+  <h2 id="cookies">Cookies et publicité</h2>
+  <p>Pour savoir si nos publicités sur Facebook et Instagram amènent des visiteurs, le site peut utiliser le pixel de Meta Platforms Ireland Ltd. (Merrion Road, Dublin 4, Irlande). Il ne se charge <b>qu’après ton accord</b>, donné dans le bandeau affiché à ta première visite. Il dépose alors un cookie (_fbp, 3 mois au plus) et envoie à Meta l’adresse de la page vue, ton adresse IP et les informations de ton navigateur. Meta peut les relier à ton compte Facebook ou Instagram si tu en as un, et les traite selon sa <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
+  <p>Le pixel n’est jamais chargé sur les pages programme des candidats, et nous ne recevons de Meta que des chiffres globaux (nombre de visites venues d’une publicité). Ton choix est gardé 6 mois sur ton appareil. Tu peux le changer à tout moment par le lien <a href="#cookies" data-cookies>Cookies</a>, en bas de chaque page.</p>
   <p>Comme tout hébergeur, GitHub, Netlify et Google peuvent conserver l’adresse IP des visiteurs pendant une durée limitée, pour la sécurité de leur service.</p>
   <p>Si tu nous écris, ton adresse email et ton message servent uniquement à te répondre. Tu peux demander à tout moment qu’ils soient supprimés en écrivant à l’adresse de contact ci-dessus. Tu peux aussi saisir la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>
   <p>L’application a sa propre <a href="/confidentialite/">politique de confidentialité</a> et ses <a href="/conditions-utilisation/">conditions d’utilisation</a>.</p>

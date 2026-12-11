@@ -1,6 +1,6 @@
 "use strict";
 /* Site elicards.fr : boutons « Jouer », menu, barre collée en bas, cartes qui s’inclinent, sommaire de la méthode,
-   adresses email reconstituées. Rien n’est enregistré, aucun cookie. */
+   adresses email reconstituées. Rien n’est enregistré ; le pixel Meta est dans consent.js, après accord. */
 (() => {
   /* Le site ne s’affiche pas dans le cadre d’un autre site (détournement de clics) : GitHub Pages ne permet pas
      d’envoyer l’en-tête qui l’interdit, et les navigateurs empêchent un cadre de remplacer la page qui l’affiche.
