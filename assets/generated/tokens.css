@@ -11,6 +11,7 @@
   --blanc:#FFFFFF;
   --blanc-50:#F4F6FB;
   --argent:#C8CFDD;
+  --argent-500:#949DB0; --argent-700:#5F687D;   /* Figma silver/500 and silver/700: grey XP icon (icon/component/xp-none) */
   --rouge-700:#A9142A;
   --rouge-600:#D7263D;
   --rouge-400:#FF5468;
@@ -112,6 +113,7 @@
   --party-philippot:#2B4575;--party-lepen:#13305A;     --party-zemmour:#22304E;
   /* 03/12/2026 */ --party-kazib:#901718;--party-labib:#941819;--party-markovic:#AB735C;--party-mathieu:#C6576D;--party-becht:#3F9FD3;--party-platret:#1A4384;
   /* 09/12/2026 */ --party-lassalle:#328FC9;
+  /* 12/12/2026 */ --party-mlekuz:#A17B56;--party-mikolajczak:#D3629E;--party-egger:#656BB2;
 
   /* Ombre douce des éléments cliquables (Figma : shadow/clickable, 14/11/2026) */
   --shadow-clickable:0 1px 2px rgba(7,14,54,.06),0 4px 12px -2px rgba(7,14,54,.08);

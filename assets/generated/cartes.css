@@ -37,6 +37,10 @@ html.sans-cq .card::before{border-radius:calc(16 * var(--u-js,1px));box-shadow:0
    qu’on voyait en miroir pendant le retournement. La face cachée est donc aussi masquée (visibility), avec une bascule
    au moment où la carte est de profil : 90° sont atteints à 19 % de l’animation de .flip (0,8 s, cubic-bezier(.3,.7,.2,1)), soit 0,15 s */
 .card .front-face,.card .cback{transition:visibility 0s .15s}
+/* Ouverture d’un booster : retournement 15 % plus lent (Anim.open, OPEN_TEMPO = 1,15 ; Adrien, 11/12/2026), la bascule
+   de profil suit (19 % de 0,92 s = 0,175 s, = Anim.open.face) ; la carte en grand de la Collection garde 0,8 s */
+.opener .card .flip{transition-duration:.92s}
+.opener .card .front-face,.opener .card .cback{transition-delay:.175s}
 .card.back-up .front-face,.card:not(.back-up) .cback{visibility:hidden}
 /* Préparée à l’avance (ouverture d’un booster) : peinte mais invisible ; la face cachée reste peinte, à opacité quasi nulle,
    jusqu’à ce que la carte soit de profil au retournement (prepareCard, agora.js) */
@@ -51,7 +55,7 @@ html.sans-cq .card::before{border-radius:calc(16 * var(--u-js,1px));box-shadow:0
    shining (any loop keeps the phone drawing 60 frames a second), and the torn pack loses its drop shadow, recomputed
    every frame while its halves move. */
 html.fx-lite .opener .card,html.fx-lite .opener .card *,html.fx-lite .opener .card *::before,html.fx-lite .opener .card *::after{animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.fx-lite .op-rays.on{animation:rayons 1.4s cubic-bezier(.22,1,.36,1) forwards}
+html.fx-lite .op-rays.on{animation:rayons 1.6s cubic-bezier(.22,1,.36,1) forwards}
 html.fx-lite .op-rar::before{animation:none}
 html.fx-lite .pack-idle,html.fx-lite .pack-idle .shine::before{animation:none}
 html.fx-lite .pack-idle .shine::before{opacity:0}
@@ -192,6 +196,9 @@ html.fx-lite .op-pack{filter:none}
 .op-rar[data-fin="r"]::before{background-image:linear-gradient(90deg,var(--bleu-800),var(--bleu-400) 30%,var(--rouge-400) 55%,var(--gold-500) 80%,var(--bleu-600))}
 .op-rar[data-fin="f"]::before{background-image:linear-gradient(90deg,var(--rouge-600),var(--orange-600) 45%,var(--orange-400) 70%,var(--rouge-600))}
 .op-rar[data-fin="o"]::before{background-image:linear-gradient(90deg,var(--gold-700),var(--gold-500) 35%,var(--gold-300) 55%,var(--gold-500) 75%,var(--gold-700))}
+/* Card not owned yet (candidate page, Figma isOwned=false): grey tag, no gradient */
+.op-rar.not-owned[data-fin]{background:var(--surface-2);color:var(--muted);text-shadow:none}
+.op-rar.not-owned::before{content:none}
 @keyframes rar-glisse{from{transform:translateX(0)}to{transform:translateX(-66.667%)}}
 @media (prefers-reduced-motion:reduce){.op-rar::before{animation:none!important}}
 
@@ -262,8 +269,7 @@ html.fx-lite .op-pack{filter:none}
 .fx .card.r-gold{--h-angle:var(--o-angle);--h-band:var(--o-band);--h-gap:var(--o-gap);--h-blend:var(--o-blend);--foil:var(--o-foil)}
 
 /* Échelle des patterns du holo : --tu = 1 px Figma × échelle du motif (--tex-sc, réglée carte par carte dans le labo).
-   Depuis le 17/11/2026, holo, reverse et full art prennent le pattern du candidat (--pat-*, plus bas) : les anciennes textures
-   (paillettes, cosmos, métal brossé, marbre…) ne sont plus utilisées */
+   Depuis le 17/11/2026, holo, reverse et full art prennent le pattern du candidat (--pat-*, plus bas) */
 .fx .card.r-holo{--tex-sc:var(--ho-tsc,1)}
 .fx .card.r-reverse{--tex-sc:var(--r-tsc,1)}
 .fx .card.r-full{--tex-sc:var(--f-tsc,1)}
@@ -907,6 +913,44 @@ html.fx-lite .op-pack{filter:none}
 .fx [data-bg="rapaces"] .fa-stars i:nth-child(even){animation-direction:reverse}
 .fx [data-bg="rapaces"] .fa-stars i:nth-child(n+8){display:none}
 @keyframes fx-rapace{0%{opacity:0;transform:translate(calc(-190 * var(--u)),calc(8 * var(--u))) rotate(6deg)}12%{opacity:.85}30%{transform:translate(calc(-90 * var(--u)),calc(-6 * var(--u))) rotate(-5deg)}55%{transform:translate(calc(10 * var(--u)),calc(6 * var(--u))) rotate(7deg) scale(.92)}80%{transform:translate(calc(110 * var(--u)),calc(-4 * var(--u))) rotate(-4deg)}88%{opacity:.85}100%{opacity:0;transform:translate(calc(190 * var(--u)),calc(4 * var(--u))) rotate(3deg)}}
+/* 12/12/2026 (Adrien): one effect per new candidate, transform and opacity only (the masks themselves never move) */
+/* Wind turbines (Antoine Mikolajczak): standing masts, each rotor spins at its own pace */
+.fx [data-bg="wind-turbines"] .fa-stars{display:block}
+.fx [data-bg="wind-turbines"] .fa-stars i{display:none}
+.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(-n+8){display:block;left:var(--tx);top:var(--ty);width:calc(var(--tw) * var(--u));aspect-ratio:1;translate:-50% -50%;border-radius:0;clip-path:none;background:none;opacity:.9;animation:none}
+.fx [data-bg="wind-turbines"] .fa-stars i::before{content:"";position:absolute;left:50%;top:50%;width:4.5%;height:150%;translate:-50% 0;clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);background:linear-gradient(var(--star),transparent);opacity:.75}
+.fx [data-bg="wind-turbines"] .fa-stars i::after{content:"";position:absolute;inset:0;background:var(--star);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg%3E%3Cpath d='M19.2 19.4C17.2 13.5 17.6 6.5 19.6 .8C21.8 6.6 22.4 13.5 20.8 19.4z'/%3E%3Cpath d='M19.2 19.4C17.2 13.5 17.6 6.5 19.6 .8C21.8 6.6 22.4 13.5 20.8 19.4z' transform='rotate(120 20 20)'/%3E%3Cpath d='M19.2 19.4C17.2 13.5 17.6 6.5 19.6 .8C21.8 6.6 22.4 13.5 20.8 19.4z' transform='rotate(240 20 20)'/%3E%3Ccircle cx='20' cy='20' r='2.1'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg%3E%3Cpath d='M19.2 19.4C17.2 13.5 17.6 6.5 19.6 .8C21.8 6.6 22.4 13.5 20.8 19.4z'/%3E%3Cpath d='M19.2 19.4C17.2 13.5 17.6 6.5 19.6 .8C21.8 6.6 22.4 13.5 20.8 19.4z' transform='rotate(120 20 20)'/%3E%3Cpath d='M19.2 19.4C17.2 13.5 17.6 6.5 19.6 .8C21.8 6.6 22.4 13.5 20.8 19.4z' transform='rotate(240 20 20)'/%3E%3Ccircle cx='20' cy='20' r='2.1'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-turbine calc(var(--fx-cycle) * var(--k) * .9) linear infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -.9);will-change:transform}
+.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(1){--tx:17%;--ty:27%;--tw:92}.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(2){--tx:84%;--ty:22%;--tw:104}
+.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(3){--tx:35%;--ty:14%;--tw:56}.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(4){--tx:63%;--ty:12%;--tw:48}
+.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(5){--tx:10%;--ty:53%;--tw:64}.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(6){--tx:91%;--ty:50%;--tw:70}
+.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(7){--tx:27%;--ty:45%;--tw:42}.fx [data-bg="wind-turbines"] .fa-stars i:nth-child(8){--tx:74%;--ty:43%;--tw:44}
+@keyframes fx-turbine{to{transform:rotate(360deg)}}
+/* Chestnuts (Clara Egger, born in Ardèche): toothed chestnut leaves drifting down (the chestnuts themselves were dropped) */
+.fx [data-bg="chestnuts"] .fa-stars{display:block}
+.fx [data-bg="chestnuts"] .fa-stars i{border-radius:0;clip-path:none;width:calc((21 + var(--s) * 1.8) * var(--u));top:calc(var(--y) * 1.5 * var(--u));opacity:0;background:var(--star);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.2L13.6 4.2L15.6 4.4L15 6.6L17.2 7.4L16 9.4L18 10.8L16.3 12.4L17.6 14.4L15.5 15.4L15.8 17.4L13.6 17.8L12.6 20V23H11.4V20L10.4 17.8L8.2 17.4L8.5 15.4L6.4 14.4L7.7 12.4L6 10.8L8 9.4L6.8 7.4L9 6.6L8.4 4.4L10.4 4.2z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.2L13.6 4.2L15.6 4.4L15 6.6L17.2 7.4L16 9.4L18 10.8L16.3 12.4L17.6 14.4L15.5 15.4L15.8 17.4L13.6 17.8L12.6 20V23H11.4V20L10.4 17.8L8.2 17.4L8.5 15.4L6.4 14.4L7.7 12.4L6 10.8L8 9.4L6.8 7.4L9 6.6L8.4 4.4L10.4 4.2z'/%3E%3C/svg%3E") 0 0/100% 100%;
+  animation:fx-chestnut calc(var(--fx-cycle) * var(--k) * 2.4) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2.4)}
+.fx [data-bg="chestnuts"] .fa-stars :is(i:nth-child(3n),i:nth-child(n+25)){display:none}
+@keyframes fx-chestnut{0%{opacity:0;transform:translate(0,calc(-70 * var(--u))) rotate(-20deg)}12%{opacity:.95}35%{transform:translate(calc(12 * var(--u)),calc(-20 * var(--u))) rotate(40deg)}65%{transform:translate(calc(-10 * var(--u)),calc(35 * var(--u))) rotate(95deg)}88%{opacity:.85}100%{opacity:0;transform:translate(calc(5 * var(--u)),calc(95 * var(--u))) rotate(160deg)}}
+/* Compasses (Manolo Mlekuz, campaigning on the road): the dial floats, the needle swings then settles on north.
+   Fixed spots around the portrait (card px, 300 × 480), far enough apart for two floating dials never to overlap;
+   + 14: the background overflows the card by 14 px on each side */
+.fx [data-bg="compasses"] .fa-stars{display:block}
+.fx [data-bg="compasses"] .fa-stars i{border-radius:0;clip-path:none;left:calc((var(--cx) + 14) * var(--u) * var(--lg,1));top:calc((var(--cy) + 14) * var(--u) * var(--lg,1));width:calc(var(--cw) * var(--u));opacity:0;background:none;
+  animation:fx-compass calc(var(--fx-cycle) * var(--k) * 2.6) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -2.6)}
+.fx [data-bg="compasses"] .fa-stars i::before{content:"";position:absolute;inset:0;background:var(--star);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 3.4a9.8 9.8 0 1 0 0 19.6a9.8 9.8 0 0 0 0-19.6zM12 5.2a8 8 0 1 1 0 16a8 8 0 0 1 0-16zM10.4 .6h3.2v2.2h-3.2zM11.4 6.2h1.2v2h-1.2zM11.4 18.2h1.2v2h-1.2zM5 12.6h2v1.2h-2zM17 12.6h2v1.2h-2z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 3.4a9.8 9.8 0 1 0 0 19.6a9.8 9.8 0 0 0 0-19.6zM12 5.2a8 8 0 1 1 0 16a8 8 0 0 1 0-16zM10.4 .6h3.2v2.2h-3.2zM11.4 6.2h1.2v2h-1.2zM11.4 18.2h1.2v2h-1.2zM5 12.6h2v1.2h-2zM17 12.6h2v1.2h-2z'/%3E%3C/svg%3E") 0 0/100% 100%}
+.fx [data-bg="compasses"] .fa-stars i::after{content:"";position:absolute;left:43%;top:31%;width:14%;height:48%;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(#E8463A 50%,var(--star) 50%);
+  animation:fx-needle calc(var(--fx-cycle) * var(--k)) ease-in-out infinite;animation-delay:calc(var(--d) * var(--fx-cycle) * -1)}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(n+15){display:none}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(1){--cx:38;--cy:104;--cw:40}.fx [data-bg="compasses"] .fa-stars i:nth-child(2){--cx:262;--cy:92;--cw:44}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(3){--cx:248;--cy:36;--cw:32}.fx [data-bg="compasses"] .fa-stars i:nth-child(4){--cx:190;--cy:40;--cw:26}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(5){--cx:84;--cy:92;--cw:30}.fx [data-bg="compasses"] .fa-stars i:nth-child(6){--cx:214;--cy:118;--cw:28}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(7){--cx:34;--cy:170;--cw:34}.fx [data-bg="compasses"] .fa-stars i:nth-child(8){--cx:268;--cy:168;--cw:36}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(9){--cx:36;--cy:236;--cw:42}.fx [data-bg="compasses"] .fa-stars i:nth-child(10){--cx:264;--cy:236;--cw:30}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(11){--cx:38;--cy:306;--cw:32}.fx [data-bg="compasses"] .fa-stars i:nth-child(12){--cx:262;--cy:304;--cw:40}
+.fx [data-bg="compasses"] .fa-stars i:nth-child(13){--cx:36;--cy:372;--cw:38}.fx [data-bg="compasses"] .fa-stars i:nth-child(14){--cx:264;--cy:374;--cw:32}
+@keyframes fx-compass{0%{opacity:0;transform:translate(0,calc(8 * var(--u))) rotate(-10deg)}15%{opacity:.9}50%{transform:translate(calc(5 * var(--u)),calc(-2 * var(--u))) rotate(9deg)}85%{opacity:.9}100%{opacity:0;transform:translate(calc(-4 * var(--u)),calc(-10 * var(--u))) rotate(-7deg)}}
+@keyframes fx-needle{0%,100%{transform:rotate(-38deg)}22%{transform:rotate(52deg)}44%{transform:rotate(-24deg)}64%{transform:rotate(16deg)}80%{transform:rotate(-6deg)}}
 /* Animation du fond, au choix (data-anim) ; --fx-cycle est posé sur chaque calque (vitesse propre, labo du 13/11/2026) */
 /* Dérive lente : mouvement dans le temps (et non plus selon l’inclinaison), pour suivre la vitesse réglée sur le calque (13/11/2026) */
 .fx [data-anim="derive"] :is(.fa-pat,.fa-stars){animation:fx-derive calc(var(--fx-cycle) * 2) ease-in-out infinite alternate}
