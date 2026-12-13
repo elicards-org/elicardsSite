@@ -63,6 +63,7 @@
   --grad-silver:linear-gradient(135deg, var(--argent) 0%, var(--bleu-400) 100%);
   /* Avatar (Figma : style gradient/avatar = color/avatar/start → end) : bleu soutenu en clair, argent → bleu en sombre */
   --avatar-debut:var(--bleu-400);
+  --slot-missing-line:var(--argent);   /* missing hour of the « Plus de booster » dialog (Figma color/brand/silver, 13/12/2026) */
   --avatar-fin:var(--bleu-800);
   --grad-avatar:linear-gradient(135deg, var(--avatar-debut) 0%, var(--avatar-fin) 100%);
   /* Flamme (Figma : color/flame/start · mid · end · off, style gradient/flame) et XP (color/xp/start · end, gradient/xp) */
