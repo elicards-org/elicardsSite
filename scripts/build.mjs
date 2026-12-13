@@ -389,8 +389,8 @@ pages.push(page({
 </section>
 <section class="band band-night rarities" aria-labelledby="rar-titre">
   <div class="wrap">
-    <header class="sec-head sec-head-night"><h2 id="rar-titre">5 finitions par candidat, de la normale à l’or</h2>
-      <p>Normale, holo, reverse holo, full art et or : améliore tes doubles pour monter de finition. Le tirage est le même pour tous les candidats : aucun n’est plus rare qu’un autre.</p></header>
+    <header class="sec-head sec-head-night"><h2 id="rar-titre">5 finitions par candidat, de la commune à l’or</h2>
+      <p>Commune, holo, reverse holo, full art et or : améliore tes doubles pour monter de finition. Le tirage est le même pour tous les candidats : aucun n’est plus rare qu’un autre.</p></header>
     <ul class="fan">${RARITIES.map(([id, f, l], i) => `<li class="fan-${i}"><a href="/programme/${id}/" class="fan-card" aria-label="${esc(byId[id].n)}, carte ${l.toLowerCase()} : lire son programme"><span aria-hidden="true">${cardHTML(byId[id], f)}</span></a>
       <span class="op-rar" data-fin="${f}">${finIco(f)}${l}</span></li>`).join("")}</ul>
     <p class="center"><a class="btn btn-white" href="/cartes/">Voir toutes les cartes</a></p>
@@ -594,7 +594,7 @@ const METHOD = [
   ["jauge", "La jauge gauche-droite", `<p>Chaque carte situe le candidat sur une jauge qui va de la gauche (0) à la droite (10). C’est un repère éditorial du jeu, inspiré de la méthode du <a href=\"https://www.chesdata.eu/\" target=\"_blank\" rel=\"noopener\">Chapel Hill Expert Survey</a>, l’enquête européenne qui demande à des politologues de placer chaque parti sur une échelle gauche-droite de 0 à 10. Pour les candidats que ces enquêtes ne classent pas, leur place s’appuie sur la presse, leur propre définition et leurs alliances.</p><p>La jauge sert à ranger les cartes, pas à juger les candidats : elle va simplement de Gauche à Droite, sans étiquette du type « extrême ».</p>
     <div class="box axis-demo"><div class="axis axis-light"><div class="axis-bar" aria-hidden="true"><span style="left:50%"></span></div><div class="axis-lab" aria-hidden="true"><span>Gauche</span><span>Centre</span><span>Droite</span></div></div></div>`],
   ["bio", "Biographie et justice", "<p>La biographie s’en tient au parcours public, sans vie privée. La partie Justice ne montre que les condamnations définitives et les procès en cours, datés et sourcés. Ni enquêtes, ni plaintes, ni mises en examen.</p>"],
-  ["tirage", "Le même tirage pour tous", "<p>Aucun candidat n’est plus rare qu’un autre : seule la finition de la carte change, de la normale à l’or.</p>"]
+  ["tirage", "Le même tirage pour tous", "<p>Aucun candidat n’est plus rare qu’un autre : seule la finition de la carte change, de la commune à l’or.</p>"]
 ];
 pages.push(page({
   file: "methode/index.html", canonical: "/methode/", current: "methode",
