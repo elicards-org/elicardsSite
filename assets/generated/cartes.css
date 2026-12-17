@@ -4,6 +4,7 @@
 .badge{display:inline-block;font:var(--font-weight-bold) 14px var(--font-text);padding:6px 16px;border-radius:var(--radius-pill);background:var(--blanc);color:var(--bleu-900)}
 .badge.new{background:var(--rouge-600);color:#fff}
 .badge.fin-o{background:linear-gradient(135deg,var(--gold-100),var(--gold-500));color:var(--bleu-950)}
+.badge.fin-x{background:linear-gradient(135deg,#E01B2F,#B2131F);color:#fff}
 /* ───── Carte (Figma : card/component/candidate-card, 300 × 480, ratio 5:8) ─────
    --u = 1 px de la maquette Figma, quelle que soit la taille d’affichage */
 .card{--c:#333;--mx:50%;--my:50%;--rx:0deg;--ry:0deg;width:min(300px,78vw);aspect-ratio:5/8;container-type:inline-size;perspective:1000px;position:relative;touch-action:pan-y}
@@ -175,6 +176,15 @@ html.fx-lite .op-pack{filter:none}
 .r-gold .c-body li i{color:var(--gold-300)}
 .r-gold .c-data{box-shadow:inset 0 0 0 1px rgba(242,211,117,.6),0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0,0,0,.25)}
 .r-gold .c-name b,.r-gold .c-data .born b{color:var(--gold-100)}
+/* Promo Noël (17/12/2026) : par-dessus l’or (classes r-gold r-noel), le rouge et la neige posée sur le bandeau d’infos
+   (Figma snow-cap, assets/noel/neige-encart.svg : le haut du bandeau est à 7 px du haut du dessin) */
+.card.r-noel::before{box-shadow:0 0 0 calc(1.5 * 100cqw / 300) #E77677,0 calc(8 * 100cqw / 300) calc(24 * 100cqw / 300) calc(-2 * 100cqw / 300) rgba(90,5,17,.7)}
+.r-noel .sheen{background:linear-gradient(115deg,transparent 30%,#FFE3DC 45%,transparent 60%);background-size:250% 100%;background-position:var(--mx) 0}
+.r-noel .c-data{overflow:visible;box-shadow:inset 0 0 0 1px rgba(255,204,194,.6),0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0,0,0,.25)}
+.r-noel .c-data::before{content:"";position:absolute;left:0;right:0;top:calc(-7 * var(--u));height:calc(12 * var(--u));z-index:3;pointer-events:none;
+  background:url("https://cdn.elicards.fr/assets/noel/neige-encart.svg") 0 0/100% 100% no-repeat}
+.r-noel .c-name b,.r-noel .c-data .born b{color:#fff}
+.r-noel .c-foot{color:#FFE0D9}
 
 .foil{pointer-events:none;mix-blend-mode:color-dodge;opacity:.55;
   background:repeating-linear-gradient(115deg,transparent 0%,hsl(350 100% 70%) 3%,hsl(50 100% 65%) 6%,hsl(140 90% 65%) 9%,hsl(195 100% 65%) 12%,hsl(270 100% 75%) 15%,transparent 18%);
@@ -196,6 +206,8 @@ html.fx-lite .op-pack{filter:none}
 .op-rar[data-fin="r"]::before{background-image:linear-gradient(90deg,var(--bleu-800),var(--bleu-400) 30%,var(--rouge-400) 55%,var(--gold-500) 80%,var(--bleu-600))}
 .op-rar[data-fin="f"]::before{background-image:linear-gradient(90deg,var(--rouge-600),var(--orange-600) 45%,var(--orange-400) 70%,var(--rouge-600))}
 .op-rar[data-fin="o"]::before{background-image:linear-gradient(90deg,var(--gold-700),var(--gold-500) 35%,var(--gold-300) 55%,var(--gold-500) 75%,var(--gold-700))}
+/* Promo Noël (Figma rarity-tag rarity=christmas, 17/12/2026) : dégradé rouge, texte et flocon blancs */
+.op-rar[data-fin="x"]{background:linear-gradient(90deg,#B2131F,#E01B2F 50%,#B2131F)}
 /* Card not owned yet (candidate page, Figma isOwned=false): grey tag, no gradient */
 .op-rar.not-owned[data-fin]{background:var(--surface-2);color:var(--muted);text-shadow:none}
 .op-rar.not-owned::before{content:none}
@@ -1048,6 +1060,21 @@ html.fx-lite .op-pack{filter:none}
 /* Reflet sur la photo : blanc et discret, aucune teinte dorée */
 .fx .r-gold .sheen{opacity:var(--gold-glare);mix-blend-mode:soft-light;filter:none;
   background:linear-gradient(115deg,transparent 36%,#fff 50%,transparent 64%) no-repeat;background-size:250% 250%;background-position:var(--mx) var(--my)}
+
+/* ───── Promo Noël (17/12/2026, Figma card/component/candidate-card rarity=christmas) : l’or en rouge ─────
+   Classes r-gold r-noel : la mise en page et les effets de l’or, puis ici le rouge. Fond = image de Figma (FOND_NOEL), neige
+   qui tombe en deux calques (neige, flocons ; js/carte.js), cadre en dorure rouge qui glisse avec l’inclinaison, neige posée
+   sur le bandeau d’infos */
+.fx .card.r-noel{--star:#fff;--noel-metal:linear-gradient(115deg,#5C0511 0%,#B2131F 22%,#E77677 38%,#FFCCC2 48%,#E77677 58%,#B2131F 75%,#5C0511 100%)}
+.fx .r-noel .face{--ink:#2A0308}
+.fx .card.r-noel::before{box-shadow:0 calc(8 * 100cqw / 300) calc(24 * 100cqw / 300) calc(-2 * 100cqw / 300) rgb(60 0 10/.45)}
+.fx .r-noel .gild{background:var(--noel-metal);background-size:250% 250%}
+.fx .r-noel :is(.c-name b,.c-data .born b){color:#fff;background:linear-gradient(180deg,#fff 45%,#FFD9D2 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.fx .r-noel :is(.c-body li,.c-data)::after{background:var(--noel-metal);background-size:300% 300%}
+.fx .r-noel .c-foot{color:#FFE0D9}
+.fx .r-noel .sheen{opacity:calc(var(--gold-glare) * .8)}
+/* Dos Promo Noël : le reflet des traits en tons chauds (le dégradé holo jurait sur le rouge) */
+.fx .cback.noel .cback-holo{opacity:.7;background:linear-gradient(115deg,#FFCCC2,#E77677 30%,#FFF4EC 50%,#E77677 70%,#FFCCC2);background-size:260% 260%}
 
 /* ───── Allègements (téléphones) ───── */
 /* Calques vides : jamais dessinés (second fond « Aucun » ; holo du fond, grain ou reflet réglés à 0 → data-off, posé par js/carte.js) */
