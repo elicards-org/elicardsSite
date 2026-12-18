@@ -177,12 +177,13 @@ html.fx-lite .op-pack{filter:none}
 .r-gold .c-data{box-shadow:inset 0 0 0 1px rgba(242,211,117,.6),0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0,0,0,.25)}
 .r-gold .c-name b,.r-gold .c-data .born b{color:var(--gold-100)}
 /* Promo Noël (17/12/2026) : par-dessus l’or (classes r-gold r-noel), le rouge et la neige posée sur le bandeau d’infos
-   (Figma snow-cap, assets/noel/neige-encart.svg : le haut du bandeau est à 7 px du haut du dessin) */
+   (Figma snow-cap, assets/noel/neige-encart.svg : le haut du bandeau est à 7 px du haut du dessin ;
+   --christmas-snow : a newer file downloaded by the native app, set by applySharedArt in app.js) */
 .card.r-noel::before{box-shadow:0 0 0 calc(1.5 * 100cqw / 300) #E77677,0 calc(8 * 100cqw / 300) calc(24 * 100cqw / 300) calc(-2 * 100cqw / 300) rgba(90,5,17,.7)}
 .r-noel .sheen{background:linear-gradient(115deg,transparent 30%,#FFE3DC 45%,transparent 60%);background-size:250% 100%;background-position:var(--mx) 0}
 .r-noel .c-data{overflow:visible;box-shadow:inset 0 0 0 1px rgba(255,204,194,.6),0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0,0,0,.25)}
 .r-noel .c-data::before{content:"";position:absolute;left:0;right:0;top:calc(-7 * var(--u));height:calc(12 * var(--u));z-index:3;pointer-events:none;
-  background:url("https://cdn.elicards.fr/assets/noel/neige-encart.svg") 0 0/100% 100% no-repeat}
+  background:var(--christmas-snow,url("https://cdn.elicards.fr/assets/noel/neige-encart.svg")) 0 0/100% 100% no-repeat}
 .r-noel .c-name b,.r-noel .c-data .born b{color:#fff}
 .r-noel .c-foot{color:#FFE0D9}
 
@@ -1062,7 +1063,7 @@ html.fx-lite .op-pack{filter:none}
   background:linear-gradient(115deg,transparent 36%,#fff 50%,transparent 64%) no-repeat;background-size:250% 250%;background-position:var(--mx) var(--my)}
 
 /* ───── Promo Noël (17/12/2026, Figma card/component/candidate-card rarity=christmas) : l’or en rouge ─────
-   Classes r-gold r-noel : la mise en page et les effets de l’or, puis ici le rouge. Fond = image de Figma (FOND_NOEL), neige
+   Classes r-gold r-noel : la mise en page et les effets de l’or, puis ici le rouge. Fond = image de Figma (SHARED_ART["christmas-background"]), neige
    qui tombe en deux calques (neige, flocons ; js/carte.js), cadre en dorure rouge qui glisse avec l’inclinaison, neige posée
    sur le bandeau d’infos */
 .fx .card.r-noel{--star:#fff;--noel-metal:linear-gradient(115deg,#5C0511 0%,#B2131F 22%,#E77677 38%,#FFCCC2 48%,#E77677 58%,#B2131F 75%,#5C0511 100%)}

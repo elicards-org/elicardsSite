@@ -55,6 +55,7 @@
 <ul>
 <li><b>Compte.</b> Adresse e-mail, mot de passe (haché par Firebase, jamais lu par Elicards), pseudo (nom d’affichage, pas unique), identifiant interne Firebase, fournisseur de connexion (e-mail, Google, Apple ou invité anonyme), dates de création et de dernière activité.</li>
 <li><b>Partie.</b> Collection de cartes, boosters, TimeBoost, quiz (questions et réponses du jour), XP et niveau, flamme (jours d’affilée), badges, image de profil choisie, ouvertures, réglages (notifications, jeton Web Push si tu l’actives). Une copie reste aussi sur l’appareil.</li>
+<li><b>Ligues entre amis.</b> Si tu crées ou rejoins une ligue : le nom et la description que tu écris, ton pseudo, ton image de profil et tes points de la semaine sont visibles par les autres membres de cette ligue. Ils ne voient ni ton e-mail ni l’identifiant de ton compte. Un code d’invitation sert à rejoindre la ligue. Tu peux quitter une ligue à tout moment, et « Signaler la ligue » prévient l’équipe. Tout est retiré de tes ligues si tu supprimes ton compte.</li>
 <li><b>Notifications.</b> Si tu acceptes les alertes : permission du téléphone, et un jeton FCM (web, iPhone et Android) pour « Un booster t’attend ». Les messages ne citent jamais un candidat ni une préférence politique.</li>
 <li><b>Achats.</b> Pour chaque achat de la boutique de soutien : l’offre, le nombre de boosters, le montant, la devise, la date, le moyen de paiement (Stripe, Apple ou Google) et la référence de la transaction, rangés avec ta partie. Elicards ne reçoit jamais ton numéro de carte ni tes coordonnées bancaires.</li>
 <li><b>Diagnostic.</b> Sentry reçoit les erreurs, une partie des traces de performance, et un enregistrement de session (Replay) sur un échantillon de visites — identifiant et pseudo, pas l’e-mail.</li>
@@ -62,8 +63,8 @@
 <p>Nous ne demandons ni âge, ni sexe, ni revenus, ni intention de vote. L’app ne collecte pas d’opinions politiques sur les joueurs.</p>
 <h2>Finalités et bases</h2>
 <ul>
-<li>Faire fonctionner le compte et la partie (exécution du service).</li>
-<li>Envoyer les rappels que tu as demandés : booster prêt, TimeBoost du quiz, flamme qui va s’éteindre (consentement, révocable dans Réglages).</li>
+<li>Faire fonctionner le compte, la partie et les ligues entre amis (exécution du service).</li>
+<li>Envoyer les rappels que tu as demandés : booster prêt, TimeBoost du quiz, flamme qui va s’éteindre, quiz de ligue (consentement, révocable dans Réglages).</li>
 <li>Vendre et livrer les boosters achetés, traiter les réclamations (exécution du contrat), et garder la trace des ventes (obligation légale comptable).</li>
 <li>Corriger les pannes (intérêt légitime, Sentry).</li>
 <li>Connexion Google ou Apple, si tu la choisis (consentement auprès du fournisseur, puis compte Elicards). Apple peut masquer l’adresse derrière un relais <code>privaterelay.appleid.com</code>.</li>
@@ -71,7 +72,8 @@
 <h2>Durées</h2>
 <ul>
 <li>Compte e-mail, Google ou Apple : jusqu’à ce que tu le supprimes dans l’app (Profil › Réglages › Supprimer mon compte). Un compte Apple révoque aussi le jeton Sign in with Apple.</li>
-<li>Compte invité anonyme, sans e-mail ni Google ni Apple : supprimé après 90 jours sans activité (compte Auth, fiche de jeu et pseudo interne).</li>
+<li>Compte invité anonyme, sans e-mail ni Google ni Apple : supprimé après 90 jours sans activité (compte Auth, fiche de jeu, pseudo interne et ligues).</li>
+<li>Ligues : tant que tu en es membre. Quitter une ligue ou supprimer le compte t’en retire.</li>
 <li>Copie sur l’appareil : tant que l’app est installée, ou jusqu’à déconnexion / « Tout effacer ».</li>
 <li>Jeton FCM : tant que les notifications booster sont activées.</li>
 <li>Trace d’un achat dans ta partie : tant que ton compte existe, effacée avec lui. Justificatifs comptables des ventes (date, montant, référence) : 10 ans.</li>
@@ -90,7 +92,7 @@
 <p>Tu peux accéder à tes données, les rectifier (pseudo, e-mail), les supprimer (Profil › Réglages › Supprimer mon compte, ou <a href="https://app.elicards.fr/suppression" target="_blank" rel="noopener">app.elicards.fr/suppression</a>) et retirer ton consentement aux notifications. Pour exercer tes droits par e-mail : <a href="mailto:contact@elicards.fr">contact@elicards.fr</a>. Réclamation : CNIL (cnil.fr).</p>
 <h2>Mineurs</h2>
 <p>L’app parle d’une élection. Le public d’âge n’est pas encore tranché juridiquement. Aucune donnée n’est demandée pour vérifier l’âge aujourd’hui.</p>
-<p class="legal-maj">Mise à jour : 13 décembre 2026.</p>
+<p class="legal-maj">Mise à jour : 17 décembre 2026.</p>
 </article></div>
 </main>
 
@@ -110,7 +112,7 @@
     </nav>
   </div>
   <div class="wrap foot-bottom"><p>© 2026 Elicards · Rattaché à aucun parti. Programmes reconstitués à partir de sources publiques.</p>
-    <p>Mis à jour le <time datetime="2026-12-13">dimanche 13 décembre 2026</time></p></div>
+    <p>Mis à jour le <time datetime="2026-12-18">vendredi 18 décembre 2026</time></p></div>
 </footer>
 <div class="sticky-play" id="stickyPlay" hidden><a class="btn btn-red btn-block" href="https://app.elicards.fr/#onboarding" data-play>Jouer maintenant</a></div>
 <script src="/assets/site.js" defer></script>
