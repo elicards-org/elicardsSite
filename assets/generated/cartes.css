@@ -60,7 +60,7 @@ html.fx-lite .op-rays.on{animation:rayons 1.6s cubic-bezier(.22,1,.36,1) forward
 html.fx-lite .op-rar::before{animation:none}
 html.fx-lite .pack-idle,html.fx-lite .pack-idle .shine::before{animation:none}
 html.fx-lite .pack-idle .shine::before{opacity:0}
-html.fx-lite .op-pack{filter:none}
+html.fx-lite .op-pack::before{display:none}
 /* Cartes qu’on incline au doigt (ouverture, amélioration, carte en grand) : pas d’ombre portée — posée derrière la carte,
    elle restait immobile pendant que la carte bougeait et dessinait un contour (09/11/2026) */
 .opener .card::before,dialog.zoom .card::before{display:none}
