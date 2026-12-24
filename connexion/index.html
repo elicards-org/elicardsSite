@@ -44,6 +44,15 @@
     var reset = mode === "resetPassword";
     var estLien = !!p.get("oobCode") && (mode === "signIn" || reset);
     var texte = document.getElementById("texte"), bouton = document.getElementById("ouvrir"), web = document.getElementById("web");
+    // Liens qui ne connectent personne (24/12/2026) : confirmer son adresse (sendEmailVerification, mode=verifyEmail),
+    // confirmer ou annuler un changement d’adresse. La page de Firebase les traite depuis n’importe quel navigateur,
+    // puis propose de continuer vers continueUrl (app.elicards.fr/email-confirme). Rien n’est rouvert dans l’app.
+    var ACTIONS_FIREBASE = ["verifyEmail", "recoverEmail", "verifyAndChangeEmail"];
+    if (p.get("oobCode") && ACTIONS_FIREBASE.indexOf(mode) !== -1) {
+      texte.textContent = "Un instant…";
+      location.replace("https://elicards-60fd8.firebaseapp.com/__/auth/action" + location.search);
+      return;
+    }
     if (!estLien) { texte.textContent = "Ce lien n’est pas un lien de connexion. Demande-en un nouveau depuis l’app."; return; }
 
     // Le site reçoit les paramètres du lien tels que Firebase les lui aurait donnés (apiKey, oobCode, mode, lang)
