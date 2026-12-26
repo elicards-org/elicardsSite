@@ -617,7 +617,7 @@ pages.push(page({
 
 /* ───── Sondages (Figma 🌐 › Site · Sondages /sondages/, 11/12/2026) ─────
    Les mêmes données et les mêmes règles que la page Sondages de l’app (www/js/ecrans/plus.js) : le dernier sondage de
-   premier tour d’Ipsos BVA, d’Ifop et d’Elabe, toutes ses hypothèses, sans commentaire, avec les mentions de la loi du
+   premier tour de Cluster17 (ouvert d’abord : le premier de polls.json), d’Ipsos BVA, d’Ifop et d’Elabe, toutes ses hypothèses, sans commentaire, avec les mentions de la loi du
    19 juillet 1977 (institut, commanditaire, dates, échantillon, marge d’erreur, notice de la Commission des sondages). */
 /** « d’Ipsos BVA, d’Ifop et d’Elabe » @param {string} x @returns {string} */
 const deName = x => (/^[aeiouyéh]/i.test(x) ? "d’" : "de ") + x;
@@ -689,7 +689,7 @@ function pollPanel(p, k) {
 }
 if (POLLS.polls?.length) pages.push(page({
   file: "sondages/index.html", canonical: "/sondages/", current: "sondages",
-  title: "Sondages présidentielle 2027 : Ipsos BVA, Ifop, Elabe | Elicards",
+  title: `Sondages présidentielle 2027 : ${POLLS.polls.map(p => p.institut).join(", ")} | Elicards`,
   description: `Intentions de vote au premier tour de la présidentielle 2027 : le dernier sondage ${pollInstitutes()}, avec ses mentions légales.`,
   ld: [crumbsLd(pollCrumbs)],
   scripts: ["/assets/sondages.js"],
