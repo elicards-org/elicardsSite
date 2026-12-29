@@ -20,12 +20,15 @@ const CDN = arg("--cdn", "https://cdn.elicards.fr/").replace(/\/?$/, "/");
 const SITE = "https://elicards.fr";
 const WEB_APP = "https://app.elicards.fr/#onboarding";
 const APP_STORE = "https://apps.apple.com/app/id6840070844";
+const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=fr.elicards.app";
+// Opens the store of the phone; on a computer, a QR code and the two store badges
+const DOWNLOAD = "https://app.elicards.fr/telecharger";
 const SOCIAL = {
   instagram: ["Instagram", "@elicards.app", "https://www.instagram.com/elicards.app/"],
   tiktok: ["TikTok", "@elicards44", "https://www.tiktok.com/@elicards44"],
   facebook: ["Facebook", "Elicards", "https://www.facebook.com/people/Elicards/61596943477046/"]
 };
-const RELEASE = "App Store, 5\u00a0décembre 2026";
+const RELEASE = "App Store, 5\u00a0décembre 2026 · Google Play, 29\u00a0décembre 2026";
 
 /* ───── Lecture du CDN ───── */
 /**
@@ -243,7 +246,7 @@ const downloadCTA = () => `<section class="cta-dl" aria-labelledby="cta-titre">
       ${socialBtns("socials socials-c")}
     </div>
     <div class="cta-qr">
-      <div class="qr-card"><p>Scanne pour jouer&#8239;!</p><img src="/assets/qr-app.svg" alt="QR code vers app.elicards.fr" width="160" height="160" loading="lazy"></div>
+      <div class="qr-card"><p>Scanne pour jouer&#8239;!</p><img src="/assets/qr-telecharger.svg" alt="QR code qui ouvre l’App Store ou Google Play" width="160" height="160" loading="lazy"></div>
       ${playBtn("Jouer maintenant", "btn btn-red btn-block")}
     </div>
   </div>
@@ -256,7 +259,7 @@ const footer = () => `<footer class="foot">
         <li><a href="/cartes/">Les candidats</a></li><li><a href="/#candidats">Les programmes</a></li><li><a href="/quiz/">Le quiz</a></li>
         <li><a href="/methode/">Notre méthode</a></li><li><a href="/sondages/">Les sondages</a></li></ul></div>
       <div><p class="overline">Elicards</p><ul>
-        <li><a href="${APP_STORE}" target="_blank" rel="noopener">Télécharger l’app</a></li><li><a href="${WEB_APP}" target="_blank" rel="noopener">Jouer sur le web</a></li>
+        <li><a href="${DOWNLOAD}" target="_blank" rel="noopener" data-store>Télécharger l’app</a></li><li><a href="${WEB_APP}" target="_blank" rel="noopener">Jouer sur le web</a></li>
         <li><a href="https://fr.tipeee.com/elicards" target="_blank" rel="noopener">Soutenir le projet</a></li><li><a href="/presse/">Espace presse</a></li><li>${mail("contact", "Contact")}</li></ul></div>
       <div><p class="overline">Informations</p><ul>
         <li><a href="/mentions-legales.html">Mentions légales</a></li><li><a href="/confidentialite/">Confidentialité</a></li>
@@ -326,7 +329,7 @@ const pages = [];
 const FAQ = [
   ["Elicards, c’est quoi\u202f?", "Un jeu de cartes à collectionner sur la présidentielle 2027. Chaque carte présente un candidat et ses mesures phares, pour découvrir les programmes en s’amusant."],
   ["C’est gratuit\u202f?", "Oui, et sans publicité. Sur le web, tu peux acheter des boosters en plus pour soutenir le projet, mais ce n’est jamais nécessaire pour jouer."],
-  ["Sur quel téléphone jouer\u202f?", "Sur iPhone avec l’app de l’App Store, et sur tous les téléphones dans le navigateur, à l’adresse app.elicards.fr. L’app Android arrive bientôt sur le Play Store."],
+  ["Sur quel téléphone jouer\u202f?", "Sur iPhone et sur Android, avec l’app gratuite de l’App Store et de Google Play. Tu peux aussi jouer sans rien installer, dans le navigateur de ton téléphone, à l’adresse app.elicards.fr."],
   ["Elicards est-il neutre\u202f?", "Elicards n’est rattaché à aucun parti et ne dit pas pour qui voter. Chaque candidat a le même format : 10 mesures, une par thème, avec leurs sources. Et aucun candidat n’est plus rare qu’un autre dans les boosters."],
   ["Faut-il créer un compte\u202f?", "Non, tu peux jouer en invité. Un compte (email, Apple ou Google) met ta collection à l’abri et te permet de la retrouver sur un autre téléphone. Une partie en invité est effacée après 90 jours sans jouer."]
 ];
@@ -357,7 +360,7 @@ pages.push(page({
     { "@type": "WebSite", name: "Elicards", url: SITE + "/", inLanguage: "fr" },
     { "@type": "VideoObject", name: "Elicards en 30 secondes", description: "Ouvre un booster, lis le programme du candidat, complète ta collection : la présidentielle 2027 en cartes à collectionner.",
       thumbnailUrl: SITE + "/assets/video/poster.webp", contentUrl: SITE + "/assets/video/elicards-presentation.mp4", uploadDate: "2026-12-07", duration: "PT26S", inLanguage: "fr" },
-    { "@type": "MobileApplication", name: "Elicards", url: SITE + "/", description: "Le jeu de cartes de la présidentielle 2027 : ouvre un booster, tire un candidat et découvre son programme. Gratuit, neutre et sourcé.", applicationCategory: "GameApplication", operatingSystem: "iOS, Web", inLanguage: "fr", installUrl: APP_STORE, offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } },
+    { "@type": "MobileApplication", name: "Elicards", url: SITE + "/", description: "Le jeu de cartes de la présidentielle 2027 : ouvre un booster, tire un candidat et découvre son programme. Gratuit, neutre et sourcé.", applicationCategory: "GameApplication", operatingSystem: "iOS, Android, Web", inLanguage: "fr", installUrl: [APP_STORE, GOOGLE_PLAY], offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } },
     { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: plain(q), acceptedAnswer: { "@type": "Answer", text: plain(a) } })) }
   ],
   body: `<section class="hero hero-home">
@@ -734,7 +737,7 @@ if (!fs.existsSync(kitPath) || (!process.env.CI && fs.statSync(kitPath).mtimeMs 
   execFileSync("zip", ["-q", "-j", kitPath, ...kitFiles.map(f => path.join(ROOT, f))]);
 }
 const kitMo = Math.max(1, Math.round(fs.statSync(kitPath).size / 1e6));
-const FACTS = [["Sortie", RELEASE], ["Prix", "Gratuit, sans publicité"], ["Plateformes", "iPhone et navigateur (Android bientôt)"],
+const FACTS = [["Sortie", RELEASE], ["Prix", "Gratuit, sans publicité"], ["Plateformes", "iPhone, Android et navigateur"],
   ["Contenu", `${N} candidats, ${nbMeasures} mesures, ${nbSources} sources`], ["Neutralité", "Rattaché à aucun parti"], ["Créateurs", "Adrien Milcent et Alexis Rougnant"]];
 const COLORS = [["Bleu nuit", "#0B1650"], ["Rouge", "#D7263D"], ["Bleu", "#1F3BB3"], ["Blanc", "#FFFFFF"]];
 pages.push(page({
@@ -763,7 +766,7 @@ pages.push(page({
       <p class="muted">Polices : Bricolage Grotesque (titres), Public Sans (textes), Spectral (noms des cartes).</p></section>
     <section class="box who"><h2>Qui fait Elicards&#8239;?</h2>
       <ul class="team"><li><img src="/assets/presse/alexis-rougnant.webp" alt="" width="56" height="56" loading="lazy"><span><b>Alexis Rougnant</b><small>Développeur</small></span></li><li><img src="/assets/presse/adrien-milcent.webp" alt="" width="56" height="56" loading="lazy"><span><b>Adrien Milcent</b><small>Designer UI &amp; UX</small></span></li></ul>
-      <p>Elicards a vu le jour début novembre 2026 sur le web, puis en décembre sur l’App Store et le Play Store. Derrière l’application, il y a deux passionnés de tech et d’accès à l’information&#8239;: Alexis Rougnant, développeur, et moi-même, Adrien Milcent, designer UI &amp; UX.</p>
+      <p>Elicards a vu le jour début novembre 2026 sur le web, puis en décembre sur l’App Store et Google Play. Derrière l’application, il y a deux passionnés de tech et d’accès à l’information&#8239;: Alexis Rougnant, développeur, et moi-même, Adrien Milcent, designer UI &amp; UX.</p>
       <p>Notre objectif est simple&#8239;: proposer un outil ludique pour aborder la politique de façon plus factuelle et dépassionnée. Grâce aux quiz, on juge une mesure plutôt qu’un parti, et on peut se surprendre à être d’accord avec des idées de candidats dont on se pensait opposé. Comme nous l’a récemment confié un utilisateur qui partait de loin en culture politique, ça aide à prendre du recul sur ses influences familiales et sociales pour se faire un avis plus pragmatique.</p>
       <p>Côté transparence, tout le contenu de l’application est vérifié selon une méthode publique, avec exactement les mêmes règles pour tous les candidats.</p>
       <p class="btns">${mail("presse", "presse@elicards.fr").replace('class="mel"', 'class="mel btn btn-blue btn-s"')}<a class="btn btn-outline btn-s" href="/methode/">Lire notre méthode</a></p></section>

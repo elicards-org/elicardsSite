@@ -46,7 +46,10 @@ html.sans-cq .card::before{border-radius:calc(16 * var(--u-js,1px));box-shadow:0
 /* Préparée à l’avance (ouverture d’un booster) : peinte mais invisible ; la face cachée reste peinte, à opacité quasi nulle,
    jusqu’à ce que la carte soit de profil au retournement (prepareCard, agora.js) */
 .op-card.chauffe,.op-suite.chauffe{opacity:.002;pointer-events:none}
-.card.back-up.chauffe .front-face{visibility:visible;opacity:.002;transition:none;backface-visibility:visible;-webkit-backface-visibility:visible}/* ↑ backface visible while it waits: a face turned away is culled, so Android WebView never rasterized it and painted it
+/* WebKit (html.late-face, set in agora.js): the hidden face is not painted while the card waits or climbs — kept painted,
+   it was painted again at each of these beats, in the very frame where the card started to move. It is painted shortly
+   before the flip (.face-in, primeFace in agora.js). */
+html:not(.late-face) .card.back-up.chauffe .front-face,.card.back-up.face-in .front-face{visibility:visible;opacity:.002;transition:none;backface-visibility:visible;-webkit-backface-visibility:visible}/* ↑ backface visible while it waits: a face turned away is culled, so Android WebView never rasterized it and painted it
    for the first time mid-flip — the card froze edge-on for about a second on a Galaxy M32 (09/12/2026). At 0.2 % the
    mirrored face cannot be seen. */
 /* Lite effects (html.fx-lite, measured at a booster opening — markLiteIfSlow in agora.js): the revealed card and its measure

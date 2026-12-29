@@ -17,9 +17,12 @@
     }
   }
 
-  /* « Jouer maintenant » : l’App Store sur iPhone et iPad, l’app web ailleurs (Android en attendant le Play Store) */
+  /* « Jouer maintenant » et « Télécharger l’app » : l’App Store sur iPhone et iPad, Google Play sur Android (29/12/2026) ;
+     ailleurs, l’app web et la page de téléchargement */
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (ios) document.querySelectorAll("a[data-play]").forEach(a => { a.href = "https://apps.apple.com/app/id6840070844"; });
+  const store = ios ? "https://apps.apple.com/app/id6840070844"
+    : /Android/i.test(navigator.userAgent) ? "https://play.google.com/store/apps/details?id=fr.elicards.app" : "";
+  if (store) document.querySelectorAll("a[data-play], a[data-store]").forEach(a => { a.href = store; });
 
   /* Menu sur téléphone */
   const top = document.querySelector(".top"), btn = document.querySelector(".menu-btn");
