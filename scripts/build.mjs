@@ -761,7 +761,7 @@ pages.push(page({
     <section><header class="row-head"><h2>Visuels</h2><p class="muted">PNG 1080 × 1920 (format story), libres de droits pour parler d’Elicards.</p></header>
       <ul class="shots">${SHOTS.map(([s, l]) => `<li><img src="/assets/presse/${s}.webp" alt="Visuel : ${l}" width="360" height="640" loading="lazy"><b>${l}</b><a href="/assets/presse/elicards-${s}.png" download>Télécharger</a></li>`).join("")}</ul></section>
     <section><h2>Logo et couleurs</h2>
-      <div class="brand-row"><div class="brand-night">${logo(true)}</div><img class="brand-icon" src="/assets/marque/app-icon.webp" alt="Icône de l’app Elicards" width="120" height="120" loading="lazy"></div>
+      <div class="brand-row"><div class="brand-night">${logo(true)}</div><div class="brand-icon"><img src="/assets/marque/app-icon.webp" alt="Icône de l’app Elicards" width="120" height="120" loading="lazy"></div></div>
       <ul class="swatches">${COLORS.map(([n, h]) => `<li><i style="background:${h}"></i><span><b>${n}</b><small>${h}</small></span></li>`).join("")}</ul>
       <p class="muted">Polices : Bricolage Grotesque (titres), Public Sans (textes), Spectral (noms des cartes).</p></section>
     <section class="box who"><h2>Qui fait Elicards&#8239;?</h2>
