@@ -749,7 +749,7 @@ pages.push(page({
   <div class="wrap press-head">
     <div>${crumbs(pressCrumbs)}<h1>Espace presse</h1>
       <p class="press-strong">Elicards, c’est le jeu de cartes qui te fait lire les programmes de la présidentielle.</p>
-      <p class="lead">On ouvre un booster comme une carte Pokémon, et on tombe sur les 10 vraies mesures d’un candidat, sourcées.</p>
+      <p class="lead">Notre idée&nbsp;: donner à toutes et tous les cartes en main pour voter en 2027, tout en s’amusant.</p>
       <p class="btns">${mail("presse", "Écrire à presse@elicards.fr").replace('class="mel"', 'class="mel btn btn-red"')}<a class="btn btn-white" href="/${kit}" download>Télécharger le kit presse (ZIP, ${kitMo}&nbsp;Mo)</a></p></div>
     <dl class="facts">${FACTS.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
   </div>
