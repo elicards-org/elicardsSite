@@ -222,6 +222,13 @@ const socialBtns = cls => `<ul class="${cls}" aria-label="Elicards sur les rése
 const mail = (user, label) => `<a class="mel" data-u="${user}" data-d="elicards.fr"${label ? " data-keep" : ""} href="/mentions-legales.html#contact">${label || `${user} (arobase) elicards.fr`}</a>`;
 const logo = (big = false) => `<span class="logo${big ? " logo-big" : ""}"><img class="logo-ico" src="/assets/marque/app-icon.webp" alt="" width="${big ? 72 : 32}" height="${big ? 72 : 32}"><img class="logo-txt" src="/assets/marque/elicards.svg" alt="Elicards" width="480" height="69"></span>`;
 const NAV = [["cartes", "/cartes/", "Les cartes"], ["quiz", "/quiz/", "Quiz"], ["sondages", "/sondages/", "Sondages"], ["methode", "/methode/", "Méthode"]];  // Presse : seulement dans le pied de page (Adrien, 11/12/2026)
+// Android only (assets/play-banner.js): above the menu, leaves with the page
+const playBanner = () => `<aside class="play-banner" aria-label="Elicards sur Google Play">
+  <button class="play-banner-close" type="button" aria-label="Fermer"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  <img src="/assets/marque/app-icon.webp" alt="" width="40" height="40">
+  <p><b>Elicards</b><span>Gratuit sur Google Play</span></p>
+  <a class="btn btn-blue btn-s" href="${GOOGLE_PLAY}">Installer</a>
+</aside>`;
 const header = cur => `<header class="top">
   <div class="wrap top-in">
     <a class="top-logo" href="/" aria-label="Elicards, accueil">${logo()}</a>
@@ -303,10 +310,12 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="preload" href="/assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 ${cards ? `<link rel="preconnect" href="${new URL(CDN).origin}">\n` : ""}${scripts.includes("/assets/quiz.js") ? '<link rel="preconnect" href="https://europe-west1-elicards-60fd8.cloudfunctions.net" crossorigin>\n' : ""}<link rel="stylesheet" href="/assets/generated/tokens.css">
 ${cards ? '<link rel="stylesheet" href="/assets/generated/cartes.css">\n' : ""}<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/play-banner.js"></script>
 ${graph}
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
+${playBanner()}
 ${header(current)}
 <main id="contenu">
 ${body}
@@ -805,6 +814,7 @@ pages.push(page({
   <h2 id="cookies">Cookies et publicité</h2>
   <p>Pour savoir si nos publicités sur Facebook et Instagram amènent des visiteurs, le site peut utiliser le pixel de Meta Platforms Ireland Ltd. (Merrion Road, Dublin 4, Irlande). Il ne se charge <b>qu’après ton accord</b>, donné dans le bandeau affiché à ta première visite. Il dépose alors un cookie (_fbp, 3 mois au plus) et envoie à Meta l’adresse de la page vue, ton adresse IP et les informations de ton navigateur. Meta peut les relier à ton compte Facebook ou Instagram si tu en as un, et les traite selon sa <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
   <p>Le pixel n’est jamais chargé sur les pages programme des candidats, et nous ne recevons de Meta que des chiffres globaux (nombre de visites venues d’une publicité). Ton choix est gardé 6 mois sur ton appareil. Tu peux le changer à tout moment par le lien <a href="#cookies" data-cookies>Cookies</a>, en bas de chaque page.</p>
+  <p>Sur Android, si tu fermes le bandeau Google Play, ton appareil s’en souvient 7 jours pour ne pas te le remontrer.</p>
   <p>Comme tout hébergeur, GitHub, Netlify et Google peuvent conserver l’adresse IP des visiteurs pendant une durée limitée, pour la sécurité de leur service.</p>
   <p>Si tu nous écris, ton adresse email et ton message servent uniquement à te répondre. Tu peux demander à tout moment qu’ils soient supprimés en écrivant à l’adresse de contact ci-dessus. Tu peux aussi saisir la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>
   <p>L’application a sa propre <a href="/confidentialite/">politique de confidentialité</a> et ses <a href="/conditions-utilisation/">conditions d’utilisation</a>.</p>

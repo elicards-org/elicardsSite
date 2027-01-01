@@ -73,7 +73,7 @@
 
   /* Évènement « JouerMaintenant » : un lien vers l’app (App Store, Google Play ou app.elicards.fr) a été touché.
      Envoyé seulement si le pixel est chargé, donc après « Accepter » et hors des pages programme.
-     destination = app_store · google_play · app_web ; emplacement = menu · barre (collée en bas) · bas (bloc de fin) · pied · page.
+     destination = app_store · google_play · app_web ; emplacement = bandeau (Google Play, en haut sur Android) · menu · barre (collée en bas) · bas (bloc de fin) · pied · page.
      Un lien qui s’ouvre dans le même onglet attend l’envoi (350 ms au plus), sinon la navigation le couperait. */
   document.addEventListener("click", e => {
     if (!charge || !window.fbq || e.defaultPrevented) return;
@@ -81,7 +81,7 @@
     if (!(a instanceof HTMLAnchorElement)) return;
     const destination = a.hostname === "apps.apple.com" ? "app_store" : a.hostname === "play.google.com" ? "google_play" : a.hostname === "app.elicards.fr" ? "app_web" : null;
     if (!destination) return;
-    const emplacement = a.closest(".top") ? "menu" : a.closest(".sticky-play") ? "barre" : a.closest(".cta-dl") ? "bas" : a.closest(".foot") ? "pied" : "page";
+    const emplacement = a.closest(".play-banner") ? "bandeau" : a.closest(".top") ? "menu" : a.closest(".sticky-play") ? "barre" : a.closest(".cta-dl") ? "bas" : a.closest(".foot") ? "pied" : "page";
     window.fbq("trackCustom", "JouerMaintenant", { destination, emplacement });
     const memeOnglet = a.target !== "_blank" && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
     if (memeOnglet) {
